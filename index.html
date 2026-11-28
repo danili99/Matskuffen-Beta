@@ -4430,6 +4430,56 @@ A['shop-to-pantry']=()=>{
  }
  save();render(true);toast(n+' varer lagt i Hjemme'+(mismatch?' · '+mismatch+' med annen enhet, endre manuelt':''));
 };
+// v28: onboarding pantry walkthrough with theme-aware segmented progress.
+const MS_OB_GROUPS=Object.keys(PANTRY_GROUPS);
+UI.obPantry=null;UI.obPantryQ='';
+function msSegments(current,total,label){
+ return '<div role="progressbar" aria-label="'+esc(label)+'" aria-valuemin="1" aria-valuemax="'+total+'" aria-valuenow="'+(current+1)+'" style="display:grid;grid-template-columns:repeat('+total+',minmax(0,1fr));gap:4px;margin-bottom:12px">'+Array.from({length:total},(_,i)=>'<span aria-hidden="true" style="height:6px;border-radius:999px;background:var('+(i<=current?'--accent':'--border')+');'+(i===current?'height:8px;':'')+'"></span>').join('')+'</div>';
+}
+function msOnboardPantry(){
+ if(UI.obPantry===-1)return '<div class="ob-wrap"><div class="ob-card"><p class="eyebrow">Matvareregistrering</p><h1 class="h-title text-3xl mt-2">Hva har du hjemme?</h1><p class="muted mt-3">Legg inn matvarene du allerede har, slik at handlelisten kan trekke dem fra. Du går gjennom '+MS_OB_GROUPS.length+' kategorier, én om gangen.</p><p class="muted mt-3">Du trenger ikke fylle ut alle varene. Alt kan endres senere under Hjemme.</p><div class="ob-nav flex flex-wrap gap-3 mt-8 justify-between"><button class="btn" data-action="ob-pantry-back">← Tilbake</button><button class="btn btn-primary" data-action="ob-pantry-next">Neste →</button></div><button class="btn w-full mt-3" data-action="ob-pantry-skip">Hopp over matvareregistrering</button></div></div>';
+ const i=UI.obPantry,g=MS_OB_GROUPS[i],meta=PANTRY_GROUPS[g],all=pantryItems(g),q=norm(UI.obPantryQ),list=all.filter(x=>!q||norm(x.name).includes(q)),count=all.filter(x=>S.pantry[x.name]).length;
+ const chips=list.map(x=>{const has=!!S.pantry[x.name],bool=isBoolGroup(x.name);return '<button class="pchip '+(has?'on':'')+'" data-action="ob-pantry-item" data-n="'+esc(x.name)+'" aria-label="'+esc(x.name)+(has?', '+esc(pantryLabel(x.name)):'')+'" '+(bool?'aria-pressed="'+has+'"':'')+'><span aria-hidden="true">'+esc(x.emoji)+'</span> '+esc(x.name)+(has?' <span class="muted text-xs">'+esc(pantryLabel(x.name))+'</span>':'')+'</button>';}).join('');
+ return '<div class="ob-wrap"><div class="ob-card">'+msSegments(i,MS_OB_GROUPS.length,'Fremdrift for matvarer')+'<p class="eyebrow">Matvarer · '+(i+1)+' av '+MS_OB_GROUPS.length+'</p><h1 class="h-title text-2xl mt-1">'+meta.icon+' '+esc(meta.label)+'</h1><p class="muted mt-1">Hva har du hjemme? Trykk på varene du har. Du kan endre alt senere.</p><div class="flex items-center justify-between mt-4"><b>'+count+' registrert</b><span class="muted text-xs">'+all.length+' varer</span></div><label class="search mt-3"><span aria-hidden="true">🔎</span><input class="input-bare" type="search" data-input="ob-pantry-q" aria-label="Søk i '+esc(meta.label)+'" placeholder="Søk i kategorien" value="'+esc(UI.obPantryQ)+'"></label><div class="flex flex-wrap gap-2 mt-4">'+(chips||'<p class="muted">Ingen varer funnet.</p>')+'</div><div class="ob-nav flex flex-wrap gap-3 mt-8 justify-between"><button class="btn" data-action="ob-pantry-back">← Tilbake</button><button class="btn btn-primary" data-action="ob-pantry-next">'+(i===MS_OB_GROUPS.length-1?'Lag ukesmenyen →':'Neste kategori →')+'</button></div><p class="muted text-xs mt-2">Har du ingenting i denne kategorien, trykk Neste. Uregistrerte varer kan legges inn under Hjemme.</p></div></div>';
+}
+const msV28Onboarding=renderOnboarding;
+renderOnboarding=function(){
+ if(UI.obPantry!==null)return msOnboardPantry();
+ return msV28Onboarding().replace(/<div class="ob-progress"[^>]*><span[^>]*><\/span><\/div>/,msSegments(UI.ob,OB_STEPS.length,'Fremdrift for oppstart')).replace('Lag ukesmenyen 🍲','Registrer matvarer →');
+};
+const msV28Save=save;
+save=function(){
+ if(!S.onboarded&&UI.obDraft)S.onboardingDraft={profile:JSON.parse(JSON.stringify(UI.obDraft)),step:UI.ob,pantryPage:UI.obPantry};
+ else delete S.onboardingDraft;
+ msV28Save();
+};
+const msV28Load=load;
+load=function(){
+ msV28Load();const d=S.onboardingDraft;
+ if(!S.onboarded&&d?.profile&&typeof d.profile==='object'){
+  UI.obDraft={...defaultProfile(),...d.profile};UI.obDraft.portions={...defaultProfile().portions,...d.profile.portions};
+  if(!LAYOUTS[UI.obDraft.layout])UI.obDraft.layout='magasin';
+  UI.ob=Math.max(0,Math.min(OB_STEPS.length-1,Number(d.step)||0));
+  UI.obPantry=Number.isInteger(d.pantryPage)?Math.max(-1,Math.min(MS_OB_GROUPS.length-1,d.pantryPage)):null;
+ }
+};
+const msV28Next=A['ob-next'],msV28Back=A['ob-back'],msV28Finish=A['ob-finish'];
+A['ob-next']=el=>{msV28Next(el);save();};
+A['ob-back']=el=>{msV28Back(el);save();};
+A['ob-finish']=el=>{
+ if(el?.dataset?.quick){UI.obPantry=null;UI.obPantryQ='';return msV28Finish(el);}
+ UI.obPantry=-1;UI.obPantryQ='';save();render();window.scrollTo(0,0);
+};
+function msFinishPantry(){UI.obPantry=null;UI.obPantryQ='';msV28Finish({dataset:{}});}
+A['ob-pantry-next']=()=>{if(UI.obPantry===MS_OB_GROUPS.length-1)return msFinishPantry();UI.obPantry++;UI.obPantryQ='';save();render();window.scrollTo(0,0);};
+A['ob-pantry-back']=()=>{UI.obPantry=UI.obPantry===-1?null:UI.obPantry-1;UI.obPantryQ='';save();render();window.scrollTo(0,0);};
+A['ob-pantry-skip']=()=>{if(UI.obPantry===-1)msFinishPantry();};
+A['ob-pantry-item']=el=>{const n=el.dataset.n;if(isBoolGroup(n)){if(S.pantry[n])delete S.pantry[n];else S.pantry[n]={have:true};save();render(true);}else pantryPopup(n);};
+INPUTS['ob-pantry-q']=el=>{UI.obPantryQ=el.value;clearTimeout(UI.qT);UI.qT=setTimeout(()=>render(true),150);};
+const msV28Profile=profileChanged;
+profileChanged=function(kind){msV28Profile(kind);if(!S.onboarded)save();};
+const msV28Reset=A['reset-ok'];
+A['reset-ok']=()=>{UI.obPantry=null;UI.obPantryQ='';msV28Reset();};
 document.addEventListener('DOMContentLoaded', init);
 </script>
 </body>
