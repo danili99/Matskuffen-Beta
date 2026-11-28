@@ -3500,7 +3500,7 @@ function detailHtml() {
   const d = UI.detail; const rec = RECIPE_BY_ID[d.id]; const o = detailOpts(); const view = canView(rec) || rec.meal === 's';
   const lines = effectiveLines(rec, o, S.profile); const info = infoForLines(lines); const ok = optionAllowed(info, S.profile); const why = ok ? [] : whyNotAllowedInfo(info, S.profile, profileMatchers(S.profile));
   const n = slotNutrition(rec, o, S.profile); const unitLbl = rec.meal === 'b' ? rec.unit : 'porsjoner';
-  const opts = allowedOptions(rec, S.profile); const showOpts = rec.options.length > 1 ? rec.options : [];
+  const opts = allowedOptions(rec, S.profile); const showOpts = rec.id !== 'hoisin-kjottdeig-ris-chilimajo' && rec.options.length > 1 ? rec.options : [];
   const head = `<div class="relative">${recImg(rec, 'detail-img', o.variant, 'text-8xl')}<button class="icon-btn detail-close" data-action="close-modal" aria-label="Lukk" autofocus>✕</button><div class="absolute top-3 left-3">${favBtn(rec, 'icon-btn')}</div></div>`;
   const title = `<div class="px-5 pt-4"><p class="eyebrow">${MEALS[rec.meal].icon} ${mealLabel(rec.meal)} · ${esc(rec.cuisine)} · ${diffLabel(rec.difficulty)}</p><h2 class="h-title text-2xl sm:text-3xl mt-1">${esc(slotName(rec, o))}</h2>
    <div class="flex flex-wrap gap-1 mt-2">${dietBadge(rec, info)}${info.allergens.map(a => `<span class="badge badge-warn" title="Allergen">${ALLERGEN_ICONS[a]} ${ALLERGENS[a]}</span>`).join('')}${rec.trening ? '<span class="badge badge-blue">🏋️ Treningsvennlig</span>' : ''}${rec.proteinrik ? '<span class="badge badge-blue">💪 Proteinrik</span>' : ''}</div>
@@ -3518,10 +3518,10 @@ function detailHtml() {
   const agg = aggregateLines(lines); const aggBy = Object.fromEntries(agg.map(e => [e.name + '|' + e.fam, e]));
   let missing = 0;
   const ingRow = (l) => { const fam = msFamily(l.name,l.unit); const e = aggBy[l.name + '|' + fam]; const st = l.sauce ? null : lineStatus(l.name, fam, e ? e.total : 0); if (st && st.cls === 'st-miss') missing++;
-    const c = ING[l.name] || {}; const subs = l.sauce ? [] : substitutesFor(l.orig || l.name, S.profile); const isSide = rec.sides.includes(l.orig || l.name);
+    const c = ING[l.name] || {}; const bowlAlternatives=!l.sauce&&rec.id==='hoisin-kjottdeig-ris-chilimajo'?msBowlIngredientChoices(l.name,o.variant,opts):''; const subs = l.sauce || bowlAlternatives ? [] : substitutesFor(l.orig || l.name, S.profile); const isSide = rec.sides.includes(l.orig || l.name);
     const haveAlt = st && st.cls === 'st-miss' ? subs.find(x => S.pantry[x] && (S.pantry[x].have || S.pantry[x].amount > 0)) : null;
     return `<li class="ing-row ${st ? st.cls : ''}"><span class="ing-emoji" aria-hidden="true">${c.emoji || '•'}</span><span class="ing-amt">${l.unit === 'klype' ? 'en klype' : fmtAmount(l.amount, l.unit, l.name)}</span><span class="flex-1 min-w-0"><span class="ing-name">${esc(l.name)}</span>${l.note ? ` <span class="muted text-xs">(${esc(l.note)})</span>` : ''}${l.orig ? ` <span class="bang" title="Byttet">! byttet fra ${esc(l.orig.toLowerCase())}</span>` : ''}${l.pk ? ` <span class="muted text-xs" title="Regnet ut fra porsjonsinnstillingene dine">(${esc(fmtPortion(PORTION_BY_KEY[l.pk], portionValue(S.profile, l.pk)))} per person)</span>` : ''}${st ? `<span class="st-txt"> ${st.icon} ${st.txt}</span>` : ''}${haveAlt ? `<button class="bang-btn" data-action="d-swap-to" data-n="${esc(l.orig || l.name)}" data-v="${esc(haveAlt)}">! Du har ${esc(haveAlt.toLowerCase())} – bruk det</button>` : ''}</span>
-    <span class="flex gap-1 shrink-0">${subs.length ? `<select class="select-sm" data-change="d-swap" data-n="${esc(l.orig || l.name)}" aria-label="Bytt ${esc(l.name)}"><option value="">${l.orig ? '↩ Tilbake til ' + esc(l.orig) : 'Bytt…'}</option>${subs.filter(x => x !== l.name).map(x => `<option value="${esc(x)}">${esc(x)}</option>`).join('')}</select>` : ''}${isSide ? `<button class="icon-btn-sm" data-action="d-omit" data-n="${esc(l.orig || l.name)}" aria-label="Fjern tilbehøret ${esc(l.name)}" title="Fjern tilbehør">✕</button>` : ''}</span></li>`; };
+    <span class="flex gap-1 shrink-0">${bowlAlternatives || (subs.length ? `<select class="select-sm" data-change="d-swap" data-n="${esc(l.orig || l.name)}" aria-label="Bytt ${esc(l.name)}"><option value="">${l.orig ? '↩ Tilbake til ' + esc(l.orig) : 'Bytt…'}</option>${subs.filter(x => x !== l.name).map(x => `<option value="${esc(x)}">${esc(x)}</option>`).join('')}</select>` : '')}${isSide ? `<button class="icon-btn-sm" data-action="d-omit" data-n="${esc(l.orig || l.name)}" aria-label="Fjern tilbehøret ${esc(l.name)}" title="Fjern tilbehør">✕</button>` : ''}</span></li>`; };
   const mainLines = lines.filter(l => !l.sauce); const sauceGroups = o.sauces.map(id => ({ s: RECIPE_BY_ID[id], ls: lines.filter(l => l.sauce === id) })).filter(g => g.s);
   const omitted = (o.omit || []).length ? `<p class="text-sm mt-2">Fjernet tilbehør: ${o.omit.map(x => `<button class="chip chip-sm" data-action="d-omit" data-n="${esc(x)}">↩ ${esc(x)}</button>`).join(' ')}</p>` : '';
   const ingHtml = `<ul class="ing-list">${mainLines.map(ingRow).join('')}</ul>${omitted}${sauceGroups.map(g => `<h4 class="font-semibold mt-3">${g.s.emoji} ${esc(g.s.name)}</h4><ul class="ing-list">${g.ls.map(ingRow).join('')}</ul>`).join('')}`;
@@ -4017,7 +4017,7 @@ const MS_PANTRY_DATA = {"quick":[{"ingredientId":"agurk","name":"Agurk","categor
 // Matskuffen 2.0 local draft: exact, independent stock quantities.
 const MS_QUICK = new Map(MS_PANTRY_DATA.quick.map(i=>[i.name,i]));
 const MS_UNIT_SCALE={g:1,kg:1000,ml:1,dl:100,l:1000,ss:15,ts:5};
-const MS_UNITS=['g','kg','ml','dl','l','stk','skive','brød','boks','fedd','klype'];
+const MS_UNITS=['g','kg','ml','dl','l','stk','skive','brød','boks','fedd','klype','glass'];
 const MS_BREAD=new Set(['Grovbrød','Loff','Glutenfritt brød']);
 const msFamily=(name,u)=>MS_BREAD.has(name)&&u==='stk'?'skive':unitFamily(u);
 const msExact=(a,u)=>Number(a).toLocaleString('nb-NO',{maximumFractionDigits:6})+' '+u;
@@ -4365,6 +4365,70 @@ applyPurchase=function(what){
   S.ent.plan=what;S.ent.purchases.push({t:Date.now(),what:PLANS[what].label,price:PLANS[what].price});save();toast('Demoplan endret – ukesplan beholdt');return;
  }
  msV23Purchase(what);
+};
+// v27: compact ingredient-level alternatives; binary pantry preferences.
+function msBowlIngredientChoices(name,variant,allowed){
+ const meat={kjottdeig:'Kjøttdeig',biff:'Biffstrimler',svin:'Svinestrimler'},sweet={honning:'Honning',sukker:'Hvitt sukker',bruntsukker:'Brunt sukker'};
+ const [p,s]=(variant||'kjottdeig-honning').split('-');
+ const isMeat=['Kjøttdeig','Biff','Svinefilet'].includes(name),isSweet=['Honning','Sukker','Brunt sukker'].includes(name);
+ if(!isMeat&&!isSweet)return '';
+ const choices=isMeat?meat:sweet,current=isMeat?p:s,keys=new Set(allowed.map(o=>o.key));
+ const key=(a,b)=>a==='kjottdeig'&&b==='honning'?'':a+'-'+b;
+ return '<label class="muted text-xs block">'+(isMeat?'Alternativt kjøtt':'Alternativ søtning')+'<select class="select-sm block" data-change="bowl-ingredient" aria-label="'+(isMeat?'Alternativt kjøtt':'Alternativ søtning')+'">'+Object.entries(choices).map(([k,l])=>{const v=isMeat?key(k,s):key(p,k);return '<option value="'+esc(v)+'" '+(k===current?'selected':'')+' '+(!keys.has(v)?'disabled':'')+'>'+esc(l)+'</option>';}).join('')+'</select></label>';
+}
+CHANGES['bowl-ingredient']=el=>{const o=detailOpts(),r=RECIPE_BY_ID[UI.detail.id];if(allowedOptions(r,S.profile).some(x=>x.key===el.value)){o.variant=el.value;for(const n of ['Kjøttdeig','Biff','Svinefilet','Honning','Sukker','Brunt sukker'])delete o.swaps[n];save();rerender();}};
+const msV27Detail=detailHtml;
+detailHtml=function(){
+ return msV27Detail().replace(/<aside class="alert mt-3" role="note">[\s\S]*?<\/aside>/,'<p class="muted text-xs mt-3" role="note">Dobbeltsjekk allergener på produktetiketten.</p>').replace('<p class="alert" role="note">Ufullstendig næringsberegning:','<p class="muted text-xs" role="note">Ufullstendig næringsberegning:');
+};
+const msV27Shell=renderShell;
+renderShell=function(inner){return msV27Shell(inner).replace(msReleaseNote,'<p class="muted text-xs mb-3">Matskuffen 2.1 · beta</p>');};
+const msV27Onboarding=renderOnboarding;
+renderOnboarding=function(){return msV27Onboarding().replace(msReleaseNote,'<p class="muted text-xs mb-3">Matskuffen 2.1 · beta</p>');};
+const msV27Bool=isBoolGroup;
+isBoolGroup=function(name){return msV27Bool(name)||/(?:olje|dressing|ketchup|sennep|majones|remulade|eddik)$/i.test(name);};
+const msV27Popup=pantryPopup;
+pantryPopup=function(name){
+ if(!isBoolGroup(name))return msV27Popup(name);
+ const has=!!S.pantry[name],c=ING[name]||{emoji:'🛒'};
+ openModal('<div class="p-5"><div class="flex items-center justify-between"><h2 class="h-title text-xl">'+esc(c.emoji)+' '+esc(name)+'</h2><button class="icon-btn" data-action="close-modal" aria-label="Lukk">✕</button></div><div class="grid grid-cols-2 gap-3 mt-4"><button class="btn '+(has?'btn-primary':'')+'" data-action="pantry-have" data-n="'+esc(name)+'">✓ Har</button><button class="btn '+(!has?'btn-primary':'')+'" data-action="pantry-del" data-n="'+esc(name)+'">Har ikke</button></div></div>',{label:name});
+};
+const msV27Cover=pantryCover;
+pantryCover=function(pantry,name,fam,need){if(isBoolGroup(name)&&pantry?.[name])return {have:Infinity,buy:0,known:true};return msV27Cover(pantry,name,fam,need);};
+const msV27Label=pantryLabel;
+pantryLabel=function(name){return isBoolGroup(name)&&S.pantry[name]?'Har':msV27Label(name);};
+const msV27Stock=msSaveStock;
+msSaveStock=function(name,amount,unit){if(isBoolGroup(name))return A['pantry-have']({dataset:{n:name}});return msV27Stock(name,amount,unit);};
+// Jar goods: count actual jars, never infer a package weight.
+const MS_JARS=new Set(['Jordbærsyltetøy','Tyttebærsyltetøy','Honning','Peanøttsmør','Oliven','Syltede rødbeter','Sylteagurk','Soltørkede tomater','Kapers']);
+function msJar(name){return MS_JARS.has(name)&&!isBoolGroup(name);}
+MS_QUICK.delete('Vann');
+if(!ING['Hvitløksdressing'])ING['Hvitløksdressing']={name:'Hvitløksdressing',cat:'krydder',pgroup:'sauser',emoji:'🥣',allergens:[],flags:'',staple:false,skip:false};
+MS_QUICK.set('Hvitløksdressing',{ingredientId:'hvitløksdressing',name:'Hvitløksdressing',category:'krydder',units:[],manual:false,choices:[]});
+const msV27Units=msUnits,msV27Choices=msChoices,msV27Register=msRegister;
+msUnits=function(name){return msJar(name)?['glass']:msV27Units(name);};
+msChoices=function(name){return msJar(name)?[1,2,3].map(amount=>({amount,unit:'glass'})):msV27Choices(name);};
+msRegister=function(name,amount,unit){if(msJar(name)){if(unit!=='glass'||!Number.isInteger(amount)||amount<1)throw Error('Registrer hele glass');return {amount,unit};}return msV27Register(name,amount,unit);};
+const msV27JarPopup=pantryPopup;
+pantryPopup=function(name){
+ if(name==='Vann')return;
+ if(!msJar(name))return msV27JarPopup(name);
+ const p=S.pantry[name];
+ openModal('<div class="p-5"><div class="flex items-center justify-between"><h2 class="h-title text-xl">'+esc(name)+'</h2><button class="icon-btn" data-action="close-modal" aria-label="Lukk">✕</button></div><p class="muted text-xs mt-2">Antall glass. Pakningsvekt varierer; sjekk mengden hvis en oppskrift oppgir gram eller milliliter.</p><div class="grid grid-cols-3 gap-2 mt-4">'+[1,2,3].map(n=>'<button class="btn '+(p?.unit==='glass'&&p.amount===n?'btn-primary':'')+'" data-action="pantry-set" data-n="'+esc(name)+'" data-v="'+n+'" data-u="glass">'+n+' glass</button>').join('')+'</div><form class="mt-4 flex gap-2" data-submit="pantry-custom" data-n="'+esc(name)+'"><input type="number" min="1" step="1" required class="input flex-1" name="amt" aria-label="Antall glass" placeholder="Antall glass" value="'+(p?.unit==='glass'?esc(p.amount):'')+'"><input type="hidden" name="unit" value="glass"><button class="btn btn-primary" type="submit">Lagre</button></form><button class="btn mt-3" data-action="pantry-del" data-n="'+esc(name)+'">Har ikke</button></div>',{label:name});
+};
+const msV27Sanitize=sanitize;
+sanitize=function(){msV27Sanitize();delete S.pantry.Vann;};
+Object.assign(window.__msPantryDraft,{choices:msChoices,units:msUnits,register:msRegister,cover:pantryCover});
+A['shop-to-pantry']=()=>{
+ const M=shoppingModel();let n=0,mismatch=0;
+ for(const i of [...M.items,...M.staples].filter(i=>i.checked&&!i.removed)){
+  const p=S.pantry[i.name],fam=i.e.fam,unit=fam==='mass'?'g':fam==='vol'?'ml':fam;
+  if(isBoolGroup(i.name)){S.pantry[i.name]={have:true};}
+  else if(msJar(i.name)&&unit!=='glass'){mismatch++;continue;}
+  else{if(p&&!p.have&&msFamily(i.name,p.unit)!==msFamily(i.name,unit)){mismatch++;continue;}if(!(i.buy>0))continue;if(!p?.have)S.pantry[i.name]={amount:(p?msBase(p.amount,p.unit):0)+i.buy,unit};}
+  delete S.shop.checked[i.key];delete S.shop.checkedNeed?.[i.key];n++;
+ }
+ save();render(true);toast(n+' varer lagt i Hjemme'+(mismatch?' · '+mismatch+' med annen enhet, endre manuelt':''));
 };
 document.addEventListener('DOMContentLoaded', init);
 </script>
