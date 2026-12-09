@@ -290,6 +290,18 @@ body.layout-kompakt:is(.theme-avis, .theme-jordnaer) {
 .contribution-switch .switch { flex-shrink:0; }
 .contribution-queue { grid-column:1/-1; display:flex; flex-wrap:wrap; align-items:center; gap:.35rem .65rem; }
 </style>
+<style>.intro-plan-list, .pack-comparison { margin-block-start:.75rem; }
+.intro-plan-list { display:grid; gap:.55rem; }
+.intro-plan-list section, .pack-comparison {
+  padding:.8rem; border:1px solid var(--border); border-radius:.8rem; background:var(--surface);
+}
+.intro-plan-list h3 { font-weight:700; margin:0 0 .18rem; }
+.intro-plan-list p { font-size:.9rem; margin:0; }
+.pack-comparison dl { margin:.5rem 0; display:grid; gap:.3rem; }
+.pack-comparison dl div { display:grid; grid-template-columns:2.25rem minmax(0,1fr); gap:.35rem; }
+.pack-comparison dt { color:var(--muted); font-size:.82rem; }
+.pack-comparison dd { margin:0; overflow-wrap:anywhere; }
+</style>
 </head>
 <body class="layout-kort">
 <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[90] btn">Hopp til innhold</a>
@@ -785,7 +797,7 @@ function freePool(profile) {
 }
 function hasPluss(ent) { return !ent || ent.dev || ent.plan === 'pro' || ent.plan === 'trening'; }
 function hasBakst(ent) { return hasPluss(ent); }
-function hasTrening(ent) { return !ent || ent.dev || ent.plan === 'trening'; }
+function hasTrening(ent) { return !ent || ent.dev || ['pro','familie','trening'].includes(ent.plan); }
 function accessibleIds(profile, ent) {
   if (hasPluss(ent)) return null; // null = alt
   const base = [...freePool(profile), ...(ent.unlocked || []), ...(ent.seen || [])];
@@ -3571,7 +3583,7 @@ function bakeOfWeekHtml() {
   <div class="flex flex-wrap gap-2">${inWeek ? '<span class="badge">✓ Lagt til denne uka</span>' : `<button class="btn btn-sm btn-primary" data-action="add-extra" data-id="${r.id}">➕ Legg til uka</button>`}<button class="btn btn-sm" data-action="bake-next">🔄 Nytt forslag</button></div></div></section>`;
 }
 function weekNutPanel() {
-  if (!hasT()) return `<div class="panel panel-soft flex items-center gap-3"><span class="text-2xl" aria-hidden="true">🏋️</span><div class="flex-1"><b>Trening-abonnement</b><div class="muted text-sm">Få fett, karbohydrater, fiber, vitaminer og mineraler per måltid, per dag og for hele uka.</div></div><a class="btn btn-sm" href="#/abonnement">Se Trening</a></div>`;
+  if (!hasT()) return `<div class="panel panel-soft flex items-center gap-3"><span class="text-2xl" aria-hidden="true">🏋️</span><div class="flex-1"><b>Pro eller Pro Familie</b><div class="muted text-sm">Få fett, karbohydrater, fiber, vitaminer og mineraler per måltid, per dag og for hele uka.</div></div><a class="btn btn-sm" href="#/abonnement">Se Trening</a></div>`;
   const days = [0, 1, 2, 3, 4, 5, 6].map(d => dayNutrition(d)); const n = days.filter(d => d.cnt).length || 1;
   const avg = {}; NUT_KEYS.forEach(x => avg[x] = days.reduce((a, d) => a + d.tot[x], 0) / n);
   return `<section class="panel" aria-label="Ukeoppsummering næring"><div class="flex items-center justify-between mb-3"><h2 class="h-title text-lg">📊 Ukeoppsummering (snitt per dag per person)</h2><button class="btn btn-sm" data-action="week-nut">Detaljer</button></div>
@@ -3984,7 +3996,7 @@ function checkoutModal(what) {
 const GOAL_PRESETS = { ned: { l: 'Ned i vekt', i: '📉', kcal: 1900, protein: 140 }, hold: { l: 'Vedlikehold', i: '⚖️', kcal: 2400, protein: 120 }, opp: { l: 'Bygge muskler', i: '💪', kcal: 2900, protein: 160 } };
 function fGoal(p) {
   const G = goalOf(p);
-  return `<p class="muted mb-3">Daglige mål per person. Brukes i Trening-oversikten (per måltid, per dag og per uke).${hasT() ? '' : ' <a class="link" href="#/abonnement">Krever Trening</a> for å se fremgang.'}</p>
+  return `<p class="muted mb-3">Daglige mål per person. Brukes i Trening-oversikten (per måltid, per dag og per uke).${hasT() ? '' : ' <a class="link" href="#/abonnement">Krever Pro eller Pro Familie</a> for å se fremgang.'}</p>
   <div class="flex flex-wrap gap-2 mb-3">${Object.entries(GOAL_PRESETS).map(([k, g]) => `<button class="chip ${G.mode === k ? 'on' : ''}" aria-pressed="${G.mode === k}" data-action="goal-preset" data-v="${k}">${g.i} ${g.l}</button>`).join('')}${p.goal ? '<button class="chip" data-action="goal-clear">✕ Ingen mål</button>' : ''}</div>
   <div class="grid gap-3 sm:grid-cols-2"><div class="portion-row"><span class="text-2xl" aria-hidden="true">🔥</span><div class="flex-1"><div class="font-semibold">Energi per dag</div><div class="muted text-xs">kcal</div></div>${stepper('goal-kcal', G.kcal + ' kcal', 'kcal', -1, 1e9).replace(/disabled/g, '')}</div>
   <div class="portion-row"><span class="text-2xl" aria-hidden="true">💪</span><div class="flex-1"><div class="font-semibold">Protein per dag</div><div class="muted text-xs">gram (ca. 1,6–2 g per kg kroppsvekt ved styrketrening)</div></div>${stepper('goal-protein', G.protein + ' g', 'protein', -1, 1e9).replace(/disabled/g, '')}</div></div>`;
@@ -5298,7 +5310,7 @@ function ms32FamilyPanel(){
  const owner=g.owner===a.id,capacity=9-g.members.length-g.invites.length;
  const controls=owner&&eligible.length&&capacity>0?'<form data-submit="family-invite" class="mt-3 flex flex-wrap gap-2"><label class="label flex-1">Inviter lokal demoprofil<select class="input w-full" name="targetId">'+eligible.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join('')+'</select></label><button class="btn btn-secondary" type="submit">Inviter</button></form>':'';
  const management=owner?'<div class="panel-soft mt-3 p-3"><h3 class="font-semibold">Administrer medlemmer</h3><p class="muted text-xs">'+g.members.length+' medlem(mer), '+g.invites.length+' ventende · teknisk demogrense 9 (ikke endelig abonnementsgrense).</p>'+g.members.filter(id=>id!==a.id).map(id=>'<div class="flex items-center justify-between gap-2 mt-2"><span>'+esc(r.accounts.find(x=>x.id===id)?.name||'Ukjent')+'</span><button class="btn btn-secondary btn-sm" data-action="family-remove-member" data-v="'+esc(id)+'">Fjern medlem</button></div>').join('')+g.invites.map(id=>'<div class="flex items-center justify-between gap-2 mt-2"><span>'+esc(r.accounts.find(x=>x.id===id)?.name||'Ukjent')+' · ventende</span><button class="btn btn-secondary btn-sm" data-action="family-revoke-invite" data-v="'+esc(id)+'">Trekk tilbake</button></div>').join('')+'</div>':'';
- return head+'<p class="mt-2"><b>'+esc(g.name)+'</b> · '+names+'</p><p class="muted text-sm">Arbeidsområde: '+(ms32GroupMode()?'Felles':'Privat')+'. Lager, handleliste og ukesplan deles kun i fellesområdet. Familie-Pro fra et annet medlem gjelder kun fellesområdet; i privat område gjelder din egen plan. Trening er personlig. Menyforslag tar hensyn til registrerte familiemedlemmer; velg deltakere per måltid.</p><button class="btn btn-primary mt-2" data-action="family-mode">'+(ms32GroupMode()?'Bytt til privat':'Åpne fellesområdet')+'</button>'+controls+management+'<p class="muted text-xs mt-2">'+g.invites.length+' ventende invitasjon(er).</p>'+(g.owner!==a.id||g.members.length===1?'<button class="btn btn-secondary mt-2" data-action="family-leave">'+(g.owner===a.id?'Løs opp familie':'Forlat familien')+'</button>':'<p class="muted text-xs">Eier kan ikke forlate gruppen mens andre er medlemmer.</p>')+'</section>';
+ return head+'<p class="mt-2"><b>'+esc(g.name)+'</b> · '+names+'</p><p class="muted text-sm">Arbeidsområde: '+(ms32GroupMode()?'Felles':'Privat')+'. Lager, handleliste og ukesplan deles kun i fellesområdet. Familie-Pro fra et annet medlem gjelder kun fellesområdet; i privat område gjelder din egen plan. Treningsloggen er personlig. Menyforslag tar hensyn til registrerte familiemedlemmer; velg deltakere per måltid.</p><button class="btn btn-primary mt-2" data-action="family-mode">'+(ms32GroupMode()?'Bytt til privat':'Åpne fellesområdet')+'</button>'+controls+management+'<p class="muted text-xs mt-2">'+g.invites.length+' ventende invitasjon(er).</p>'+(g.owner!==a.id||g.members.length===1?'<button class="btn btn-secondary mt-2" data-action="family-leave">'+(g.owner===a.id?'Løs opp familie':'Forlat familien')+'</button>':'<p class="muted text-xs">Eier kan ikke forlate gruppen mens andre er medlemmer.</p>')+'</section>';
 }
 const ms32FamilySettings=VIEWS.innstillinger;
 VIEWS.innstillinger=function(){return ms32FamilySettings()+ms32FamilyPanel();};
@@ -5449,10 +5461,10 @@ VIEWS.abonnement=function(){
  '<div class="notice mb-4">Kun lokal demo. Ingen penger trekkes, ingen automatisk fornyelse. Uke/måned er simulerte prisvalg, ikke tidsstyrte kjøp.'+(sponsor?' Felles Pro aktiv i familieområdet.':'')+'</div>'+
  '<section class="grid gap-3 md:grid-cols-2" aria-label="Hovedplaner">'+
  ms32SubCard('free',[freePool(S.profile).length+' middagsretter som passer profilen','Lager, handleliste, priser og allergenvarsler','Grunnleggende felles arbeidsområde'])+
- ms32SubCard('pro',['Alle oppskrifter (profilfilter gjelder)','Alt til matplanleggingen','Frokost, lunsj, middag, dessert og bakst'])+
- ms32SubCard('familie',['Alt i Pro for deg','Pro for familiemedlemmer i fellesområdet','Felles lager, handleliste og ukeplan'])+
- ms32SubCard('trening',['Alt i Pro Familie','Personlige mål for kcal og protein','Personlig trenings- og næringsoversikt'])+'</section>'+
- '<p class="muted mt-3 text-sm">Månedsvalg er rimeligst over tid. Ukesvalg gir lavere enkeltbeløp. Familie-Pro gjelder i fellesområdet; Trening er personlig.</p>'+
+ ms32SubCard('pro',['Alle oppskrifter (profilfilter gjelder)','Alt til matplanleggingen','Frokost, lunsj, middag, dessert og bakst','Personlig treningslogg, mål og inntakslogg'])+
+ ms32SubCard('familie',['Alt i Pro, inkludert treningsfunksjoner','Pro for familiemedlemmer i fellesområdet','Felles lager, handleliste og ukeplan'])+
+ '</section>'+
+ '<p class="muted mt-3 text-sm">Månedsvalg er rimeligst over tid. Ukesvalg gir lavere enkeltbeløp. Familietilgang gjelder i fellesområdet. Trenings- og inntaksloggen tilhører din egen profil.</p>'+
  (e.purchases.length?'<details class="panel mt-4"><summary>Demohistorikk</summary>'+e.purchases.slice().reverse().map(p=>'<p>'+esc(p.what)+' · '+p.price+' kr'+(p.period==='week'?'/uke':p.period==='month'?'/mnd':'')+' (simulert)</p>').join('')+'</details>':'');
 };
 checkoutModal=function(key,period='month'){
@@ -6143,7 +6155,7 @@ function ms34LogEditor(source,entry=null){
  const units=source.kind==='recipe'?['porsjon',...(ms34ValidYieldSnapshot(source)?['g','hg','kg']:[])]:Object.keys(MS34_INTAKE_UNITS).filter(k=>MS34_INTAKE_UNITS[k][0]===source.basis);
  openModal('<form class="p-5" data-submit="ms34-log-save" data-id="'+esc(entry?.id||'')+'"><h2 class="h-title text-xl">'+esc(source.name)+'</h2><p class="muted text-sm">'+esc(source.source)+' · faktisk inntak, ikke plan. '+(source.missing?.length?'Ukjente ingrediensmengder eller næringsverdier: '+esc(source.missing.join(', ')):'')+'</p>'+(ms34ValidYieldSnapshot(source)?'<p class="muted text-xs">Veide mengder gjelder samme ferdige batch. Maks '+esc(msExact(source.measuredYield.grams,'g'))+' per registrering. Ikke doseringsgrunnlag.</p>':'')+'<label class="label">Dato<input type="date" class="input" required name="date" value="'+esc(entry?.date||UI.intakeDate||ms34Date())+'"></label><label class="label">Mengde<input type="number" step="any" min="0.001" class="input" required name="amount" value="'+esc(entry?.amount||'')+'"></label><label class="label">Enhet<select name="unit" class="input">'+units.map(k=>'<option '+(entry?.unit===k?'selected':'')+'>'+k+'</option>').join('')+'</select></label>'+(ms34ValidYieldSnapshot(source)||source.userMeasuredIngredients?'<label class="label"><input type="checkbox" name="sameBatch" > Jeg bekrefter at registreringen gjelder samme faktiske ingredienser, etiketter og ferdige batch'+(ms34ValidYieldSnapshot(source)?', og at eventuell gram-/hekto-/kilomengde er veid':'')+'.</label>':'')+'<button class="btn btn-primary" type="submit">Lagre inntak</button> <button class="btn" type="button" data-action="close-modal">Avbryt</button></form>',{label:'Inntak'});
 }
-VIEWS.naering=function(){if(!ms34IntakeAccess())return '<section class="panel"><h2 class="h-title">Næring</h2><p>Trening-abonnement og privat arbeidsområde kreves for inntaksloggen.</p><a href="#/innstillinger" class="btn">Innstillinger</a></section>';const s=ms34IntakeState(),date=ms34ValidDate(UI.intakeDate)?UI.intakeDate:ms34Date(),rows=s.entries.filter(e=>e.date===date);return '<section class="panel mb-4"><h2 class="h-title">Mitt registrerte inntak</h2><p class="muted">Lokal testlogg. Planlagte retter telles ikke før du registrerer dem. Bruk kun syntetiske data.</p><form data-submit="ms34-intake-day"><label class="label">Dato<input type="date" name="date" class="input" value="'+date+'" required></label><button class="btn" type="submit">Vis dag</button></form><button class="btn btn-sm" data-action="ms34-intake-adult" aria-pressed="'+!!s.adult+'">Voksen-RI: '+(s.adult?'På':'Av')+'</button><p class="muted text-xs">EU etikett-referanse for voksne, ikke individuelt behov. Ikke for barn eller gravide. Uregistrerte måltider er ukjente.</p><h3>Dag</h3>'+ms34IntakeSummary([date])+'<h3>Uke (man–søn)</h3>'+ms34IntakeSummary(ms34WeekDays(date))+'</section><section class="panel mb-4"><h2 class="sec-title">Skann eller registrer vare</h2><form data-submit="ms34-gtin"><label class="label">Strekkode<input name="gtin" class="input w-full" required inputmode="numeric" maxlength="14"></label><button type="submit" class="btn">Søk lokalt</button></form><button class="btn mt-2" data-action="ms34-camera">Åpne kamera</button><p class="muted text-xs">Kamera støttes bare i enkelte nettlesere. Manuell kode fungerer uten kamera. Ingen ekstern produktforespørsel.</p><button class="btn btn-sm" data-action="ms34-product-auto" aria-pressed="'+!!s.auto+'">Frivillig produktbidrag: '+(s.auto?'På':'Av')+'</button><p class="muted text-xs">Kun lokal kopi av etikett og GTIN for nye varer. Ingen inntak, profil eller ekte sending. Kan slås av når som helst. '+s.queue.length+' fiktive produktforslag.</p>'+s.products.map(p=>'<div class="panel-soft p-2 mt-2"><b>'+esc(p.name)+'</b> <button class="btn btn-sm" data-action="ms34-product-log" data-id="'+p.gtin+'">Registrer inntak</button> <button class="btn btn-sm" data-action="ms34-product-edit" data-id="'+p.gtin+'">Etikett</button></div>').join('')+'</section><section class="panel"><h2 class="sec-title">Registreringer '+date+'</h2>'+rows.map(e=>'<div class="panel-soft p-2 mt-2"><b>'+esc(e.source.name)+'</b> · '+e.amount+' '+esc(e.unit)+' <button class="btn btn-sm" data-action="ms34-log-edit" data-id="'+e.id+'">Rediger</button> <button class="btn btn-sm" data-action="ms34-log-delete" data-id="'+e.id+'">Fjern</button></div>').join('')+(s.undo?'<button class="btn" data-action="ms34-log-undo">Angre siste fjerning</button>':'')+'</section>';};
+VIEWS.naering=function(){if(!ms34IntakeAccess())return '<section class="panel"><h2 class="h-title">Næring</h2><p>Pro eller Pro Familie og privat arbeidsområde kreves for inntaksloggen.</p><a href="#/innstillinger" class="btn">Innstillinger</a></section>';const s=ms34IntakeState(),date=ms34ValidDate(UI.intakeDate)?UI.intakeDate:ms34Date(),rows=s.entries.filter(e=>e.date===date);return '<section class="panel mb-4"><h2 class="h-title">Mitt registrerte inntak</h2><p class="muted">Lokal testlogg. Planlagte retter telles ikke før du registrerer dem. Bruk kun syntetiske data.</p><form data-submit="ms34-intake-day"><label class="label">Dato<input type="date" name="date" class="input" value="'+date+'" required></label><button class="btn" type="submit">Vis dag</button></form><button class="btn btn-sm" data-action="ms34-intake-adult" aria-pressed="'+!!s.adult+'">Voksen-RI: '+(s.adult?'På':'Av')+'</button><p class="muted text-xs">EU etikett-referanse for voksne, ikke individuelt behov. Ikke for barn eller gravide. Uregistrerte måltider er ukjente.</p><h3>Dag</h3>'+ms34IntakeSummary([date])+'<h3>Uke (man–søn)</h3>'+ms34IntakeSummary(ms34WeekDays(date))+'</section><section class="panel mb-4"><h2 class="sec-title">Skann eller registrer vare</h2><form data-submit="ms34-gtin"><label class="label">Strekkode<input name="gtin" class="input w-full" required inputmode="numeric" maxlength="14"></label><button type="submit" class="btn">Søk lokalt</button></form><button class="btn mt-2" data-action="ms34-camera">Åpne kamera</button><p class="muted text-xs">Kamera støttes bare i enkelte nettlesere. Manuell kode fungerer uten kamera. Ingen ekstern produktforespørsel.</p><button class="btn btn-sm" data-action="ms34-product-auto" aria-pressed="'+!!s.auto+'">Frivillig produktbidrag: '+(s.auto?'På':'Av')+'</button><p class="muted text-xs">Kun lokal kopi av etikett og GTIN for nye varer. Ingen inntak, profil eller ekte sending. Kan slås av når som helst. '+s.queue.length+' fiktive produktforslag.</p>'+s.products.map(p=>'<div class="panel-soft p-2 mt-2"><b>'+esc(p.name)+'</b> <button class="btn btn-sm" data-action="ms34-product-log" data-id="'+p.gtin+'">Registrer inntak</button> <button class="btn btn-sm" data-action="ms34-product-edit" data-id="'+p.gtin+'">Etikett</button></div>').join('')+'</section><section class="panel"><h2 class="sec-title">Registreringer '+date+'</h2>'+rows.map(e=>'<div class="panel-soft p-2 mt-2"><b>'+esc(e.source.name)+'</b> · '+e.amount+' '+esc(e.unit)+' <button class="btn btn-sm" data-action="ms34-log-edit" data-id="'+e.id+'">Rediger</button> <button class="btn btn-sm" data-action="ms34-log-delete" data-id="'+e.id+'">Fjern</button></div>').join('')+(s.undo?'<button class="btn" data-action="ms34-log-undo">Angre siste fjerning</button>':'')+'</section>';};
 const ms34IntakeSettings=VIEWS.innstillinger;VIEWS.innstillinger=()=>'<section class="panel mb-4"><a class="btn" href="#/naering">Næring og inntakslogg</a></section>'+ms34IntakeSettings();
 const ms34IntakeWeek=VIEWS.uke;VIEWS.uke=()=>'<div class="mb-2"><a class="btn btn-sm" href="#/naering">Mitt registrerte inntak</a></div>'+ms34IntakeWeek();
 const ms34IntakeDetail=detailHtml;detailHtml=function(){return (ms34IntakeAccess()?'<button class="btn btn-sm" data-action="ms34-log-recipe">Registrer spist mengde</button>':'')+ms34IntakeDetail();};
@@ -6205,7 +6217,7 @@ function ms34SaveActivityGoals(mins,sessions){if(!ms34TrainAccess())return false
 function ms34ActivityTotals(days){const s=ms34TrainingState(),rows=s.entries.filter(e=>days.includes(e.date)),separate=(kind)=>{const list=rows.filter(e=>e.kind===kind&&Number.isFinite(e.energy));return {value:list.length?list.reduce((n,e)=>n+e.energy,0):null,count:list.length};};const daily=kind=>{const list=days.map(d=>s.daily[d]).filter(x=>x?.kind===kind);return {value:list.length?list.reduce((n,x)=>n+x.value,0):null,count:list.length};};return {minutes:rows.reduce((n,e)=>n+e.minutes,0),sessions:rows.length,active:separate('active'),total:separate('total'),dailyActive:daily('active'),dailyTotal:daily('total')};}
 function ms34ActivitySummary(days){const x=ms34ActivityTotals(days),line=(label,v,unit)=>'<p>'+label+': <b>'+(v.value===null?'Ikke registrert':Math.round(v.value)+' kcal')+'</b> <small>('+v.count+' '+unit+')</small></p>';return '<p><b>'+x.sessions+'</b> økter · <b>'+x.minutes+'</b> min</p>'+line('Aktiv energi, økter',x.active,'økter')+line('Total energi, økter',x.total,'økter')+line('Aktiv energi fra dagsmålinger',x.dailyActive,'dager')+line('Total energi fra dagsmålinger',x.dailyTotal,'dager')+'<p class="muted text-xs">Økt- og dagsmålinger er separate, aldri lagt sammen. Aktiv og total energi summeres ikke med hverandre.</p>';}
 function ms34TrainEditor(id=null){if(!ms34TrainAccess())return;const s=ms34TrainingState(),e=s.entries.find(x=>x.id===id)||{date:UI.trainDate||ms34Date(),start:'12:00',minutes:30,activity:'02054',mode:'none'};openModal('<form class="p-5" data-submit="ms34-train-save" data-id="'+esc(id||'')+'"><h2 class="h-title text-xl">'+(id?'Rediger økt':'Ny økt')+'</h2><label class="label">Dato<input class="input" type="date" name="date" value="'+esc(e.date)+'" required></label><label class="label">Start<input class="input" type="time" name="start" value="'+esc(e.start)+'" required></label><label class="label">Varighet (min)<input class="input" name="minutes" type="number" min="1" max="1440" value="'+e.minutes+'" required></label><label class="label">Aktivitet<select class="input w-full" name="activity">'+Object.entries(MS34_MET).map(([k,a])=>'<option value="'+k+'" '+(e.activity===k?'selected':'')+'>'+esc(a.label)+'</option>').join('')+'<option value="other" '+(e.activity==='other'?'selected':'')+'>Annen aktivitet</option></select></label><label class="label">Energikilde (velg én)<select class="input w-full" name="mode">'+[['none','Ikke registrer energi'],['active','Klokke/utstyr – aktiv kcal'],['total','Klokke/utstyr – total kcal'],['estimate','Grovt MET-estimat av aktiv kcal']].map(([k,v])=>'<option value="'+k+'" '+(e.mode===k?'selected':'')+'>'+v+'</option>').join('')+'</select></label><label class="label">Kcal fra klokke/utstyr (kun ved manuelt valg)<input class="input" inputmode="decimal" name="energy" value="'+esc(e.mode==='active'||e.mode==='total'?e.energy:'')+'"></label><label class="label">Fiktiv vekt i kg (kun MET)<input class="input" type="number" step="any" min="20" max="350" name="weight" value="'+esc(e.weight??'')+'"></label><label class="label"><input type="checkbox" name="eligible" '+(e.mode==='estimate'?'checked':'')+'> Jeg simulerer en voksen 19–59 år, ikke gravid eller i en særgruppe. MET er bare et grovt estimat.</label><p class="muted text-xs">MET fra 2024 Adult Compendium, aktiv kcal ≈ (MET − 1) × kg × timer. Faktisk energiforbruk varierer. Bruk kun fiktive data.</p><button class="btn btn-primary" type="submit">Lagre økt</button> <button class="btn" type="button" data-action="close-modal">Avbryt</button></form>',{label:'Treningsøkt'});}
-VIEWS.trening=function(){if(!ms34TrainAccess())return '<section class="panel"><h2 class="h-title">Trening</h2><p>Trening-abonnement og privat arbeidsområde kreves.</p><a href="#/innstillinger" class="btn">Innstillinger</a></section>';const s=ms34TrainingState(),date=ms34ValidDate(UI.trainDate)?UI.trainDate:ms34Date(),week=ms34WeekDays(date),w=ms34ActivityTotals(week),goals=s.goals||{},daily=s.daily[date];return '<section class="panel mb-4"><h1 class="h-title">Min trening</h1><p class="muted">Privat lokal demo · ingen klokkesynkronisering, ingen individuelle helseanbefalinger. Registrer aktivitet uavhengig av matinntak.</p><form data-submit="ms34-train-day"><label class="label">Dato<input type="date" name="date" class="input" value="'+date+'" required></label><button class="btn" type="submit">Vis dag</button></form><button class="btn btn-primary mt-2" data-action="ms34-train-new">+ Ny økt</button><h3 class="sec-title mt-3">I dag / valgt dag</h3>'+ms34ActivitySummary([date])+'<h3 class="sec-title mt-3">Denne uken</h3>'+ms34ActivitySummary(week)+'</section><section class="panel mb-4"><h2 class="sec-title">Frivillige ukemål</h2><form data-submit="ms34-train-goals"><label class="label">Minutter per uke (valgfritt)<input class="input" type="number" min="1" max="10080" name="minutes" value="'+esc(goals.minutes??'')+'"></label><label class="label">Økter per uke (valgfritt)<input class="input" type="number" min="1" max="1000" name="sessions" value="'+esc(goals.sessions??'')+'"></label><button class="btn" type="submit">Lagre mål</button></form><p>Minutter: '+w.minutes+(goals.minutes?' / '+goals.minutes:' · ikke satt')+' · Økter: '+w.sessions+(goals.sessions?' / '+goals.sessions:' · ikke satt')+'</p></section><section class="panel mb-4"><h2 class="sec-title">Dagsmåling fra klokke</h2><p class="muted text-sm">Valgfri manuell dagsverdi. Erstatt tidligere dagsverdi, ikke legg den til igjen.</p><form data-submit="ms34-train-daily" data-date="'+date+'"><label class="label">Energitype<select class="input" name="kind"><option value="active">Aktiv kcal</option><option value="total" '+(daily?.kind==='total'?'selected':'')+'>Total kcal</option></select></label><label class="label">Kcal (tomt felt fjerner måling)<input class="input" inputmode="decimal" name="energy" value="'+esc(daily?.value??'')+'"></label><button class="btn" type="submit">Lagre dagsmåling</button></form></section><section class="panel"><h2 class="sec-title">Økter '+date+'</h2>'+s.entries.filter(e=>e.date===date).sort((a,b)=>a.start.localeCompare(b.start)).map(e=>'<div class="panel-soft p-3 mt-2"><b>'+esc(e.label)+'</b><p>'+e.start+' · '+e.minutes+' min · '+(e.energy===null?'Energi ikke registrert':Math.round(e.energy)+' kcal '+(e.kind==='active'?'aktiv':'total')+' · '+(e.mode==='estimate'?'MET '+e.met+' (grovt estimat)':'Manuelt fra utstyr'))+'</p><button class="btn btn-sm" data-action="ms34-train-edit" data-id="'+e.id+'">Rediger</button> <button class="btn btn-sm" data-action="ms34-train-delete" data-id="'+e.id+'">Slett</button></div>').join('')+'</section>';};
+VIEWS.trening=function(){if(!ms34TrainAccess())return '<section class="panel"><h2 class="h-title">Trening</h2><p>Pro eller Pro Familie og privat arbeidsområde kreves.</p><a href="#/innstillinger" class="btn">Innstillinger</a></section>';const s=ms34TrainingState(),date=ms34ValidDate(UI.trainDate)?UI.trainDate:ms34Date(),week=ms34WeekDays(date),w=ms34ActivityTotals(week),goals=s.goals||{},daily=s.daily[date];return '<section class="panel mb-4"><h1 class="h-title">Min trening</h1><p class="muted">Privat lokal demo · ingen klokkesynkronisering, ingen individuelle helseanbefalinger. Registrer aktivitet uavhengig av matinntak.</p><form data-submit="ms34-train-day"><label class="label">Dato<input type="date" name="date" class="input" value="'+date+'" required></label><button class="btn" type="submit">Vis dag</button></form><button class="btn btn-primary mt-2" data-action="ms34-train-new">+ Ny økt</button><h3 class="sec-title mt-3">I dag / valgt dag</h3>'+ms34ActivitySummary([date])+'<h3 class="sec-title mt-3">Denne uken</h3>'+ms34ActivitySummary(week)+'</section><section class="panel mb-4"><h2 class="sec-title">Frivillige ukemål</h2><form data-submit="ms34-train-goals"><label class="label">Minutter per uke (valgfritt)<input class="input" type="number" min="1" max="10080" name="minutes" value="'+esc(goals.minutes??'')+'"></label><label class="label">Økter per uke (valgfritt)<input class="input" type="number" min="1" max="1000" name="sessions" value="'+esc(goals.sessions??'')+'"></label><button class="btn" type="submit">Lagre mål</button></form><p>Minutter: '+w.minutes+(goals.minutes?' / '+goals.minutes:' · ikke satt')+' · Økter: '+w.sessions+(goals.sessions?' / '+goals.sessions:' · ikke satt')+'</p></section><section class="panel mb-4"><h2 class="sec-title">Dagsmåling fra klokke</h2><p class="muted text-sm">Valgfri manuell dagsverdi. Erstatt tidligere dagsverdi, ikke legg den til igjen.</p><form data-submit="ms34-train-daily" data-date="'+date+'"><label class="label">Energitype<select class="input" name="kind"><option value="active">Aktiv kcal</option><option value="total" '+(daily?.kind==='total'?'selected':'')+'>Total kcal</option></select></label><label class="label">Kcal (tomt felt fjerner måling)<input class="input" inputmode="decimal" name="energy" value="'+esc(daily?.value??'')+'"></label><button class="btn" type="submit">Lagre dagsmåling</button></form></section><section class="panel"><h2 class="sec-title">Økter '+date+'</h2>'+s.entries.filter(e=>e.date===date).sort((a,b)=>a.start.localeCompare(b.start)).map(e=>'<div class="panel-soft p-3 mt-2"><b>'+esc(e.label)+'</b><p>'+e.start+' · '+e.minutes+' min · '+(e.energy===null?'Energi ikke registrert':Math.round(e.energy)+' kcal '+(e.kind==='active'?'aktiv':'total')+' · '+(e.mode==='estimate'?'MET '+e.met+' (grovt estimat)':'Manuelt fra utstyr'))+'</p><button class="btn btn-sm" data-action="ms34-train-edit" data-id="'+e.id+'">Rediger</button> <button class="btn btn-sm" data-action="ms34-train-delete" data-id="'+e.id+'">Slett</button></div>').join('')+'</section>';};
 const ms34TrainSettings=VIEWS.innstillinger;VIEWS.innstillinger=()=>'<div class="panel mb-4"><a href="#/trening" class="btn">Trening – mål og aktivitetslogg</a></div>'+ms34TrainSettings();
 const ms34TrainIntake=VIEWS.naering;VIEWS.naering=()=>'<div class="mb-2"><a href="#/trening" class="btn btn-sm">Treningslogg</a></div>'+ms34TrainIntake();
 A['ms34-train-new']=()=>ms34TrainEditor();A['ms34-train-edit']=el=>ms34TrainEditor(el.dataset.id);
@@ -6289,7 +6301,7 @@ const MS34_CALM_NAV=[{r:'uke',l:'Matplan',i:'📅'},{r:'oppskrifter',l:'Retter',
 const MS34_CALM_MORE=new Set(['oversikt','budsjett','kvitteringer','naering','trening','innstillinger','abonnement']);
 function ms34CalmNav(cls){return MS34_CALM_NAV.map(n=>{const active=n.r==='oversikt'?MS34_CALM_MORE.has(UI.route):UI.route===n.r;return '<a href="#/'+n.r+'" data-nav="'+n.r+'" class="'+cls+(active?' active':'')+'" '+(UI.route===n.r?'aria-current="page"':'')+'><span aria-hidden="true" class="text-xl">'+n.i+'</span><span>'+n.l+'</span>'+(n.r==='handleliste'&&shopCount()?'<span class="nav-dot">'+shopCount()+'</span>':'')+'</a>';}).join('');}
 const ms34CalmShell=renderShell;renderShell=function(inner){const h=ms34CalmShell(inner);if(layout()!=='rolig')return h;return h.replace(/<nav class="hidden md:flex gap-1" aria-label="Hovedmeny">[\s\S]*?<\/nav>/,'<nav class="hidden md:flex gap-1" aria-label="Hovedmeny">'+ms34CalmNav('krt-nav')+'</nav>').replace(/<nav class="krt-bottom md:hidden" aria-label="Hovedmeny \(mobil\)">[\s\S]*?<\/nav>/,'<nav class="krt-bottom md:hidden" aria-label="Hovedmeny (mobil)">'+ms34CalmNav('krt-bnav')+'</nav>');};
-VIEWS.oversikt=function(){const tiles=[['budsjett','Budsjett','Planlagte matkostnader og tilgjengelig beløp','💰'],['kvitteringer','Kvitteringer','Registrerte kjøp og budsjettoppfølging','🧾'],['naering','Næring',hasT()?'Logg mat, drikke og måltider':'Tilgjengelig med Trening','🥣'],['trening','Trening',hasT()?'Mål, økter og energimåling':'Tilgjengelig med Trening','🏃'],['innstillinger','Innstillinger','Profil, familie, preferanser og utseende','⚙️'],['abonnement','Abonnement','Plan og lokal demo','⭐']];return '<section class="ms34-overview-hero panel"><h1 class="h-title">Din oversikt</h1><p>Mat, økonomi og aktivitet – samlet på ett sted.</p><p class="muted text-xs">'+(ms32GroupMode()?'Felles arbeidsområde · private logger krever bytte til privat':'Privat arbeidsområde · lokal demo')+'</p></section><div class="ms34-overview-grid grid gap-3 sm:grid-cols-2">'+tiles.map(([r,t,d,i])=>'<a class="ms34-overview-tile panel" href="#/'+r+'"><span aria-hidden="true">'+i+'</span><strong>'+t+'</strong><small>'+d+'</small></a>').join('')+'</div>';};
+VIEWS.oversikt=function(){const tiles=[['budsjett','Budsjett','Planlagte matkostnader og tilgjengelig beløp','💰'],['kvitteringer','Kvitteringer','Registrerte kjøp og budsjettoppfølging','🧾'],['naering','Næring',hasT()?'Logg mat, drikke og måltider':'Tilgjengelig med Pro eller Pro Familie','🥣'],['trening','Trening',hasT()?'Mål, økter og energimåling':'Tilgjengelig med Pro eller Pro Familie','🏃'],['innstillinger','Innstillinger','Profil, familie, preferanser og utseende','⚙️'],['abonnement','Abonnement','Plan og lokal demo','⭐']];return '<section class="ms34-overview-hero panel"><h1 class="h-title">Din oversikt</h1><p>Mat, økonomi og aktivitet – samlet på ett sted.</p><p class="muted text-xs">'+(ms32GroupMode()?'Felles arbeidsområde · private logger krever bytte til privat':'Privat arbeidsområde · lokal demo')+'</p></section><div class="ms34-overview-grid grid gap-3 sm:grid-cols-2">'+tiles.map(([r,t,d,i])=>'<a class="ms34-overview-tile panel" href="#/'+r+'"><span aria-hidden="true">'+i+'</span><strong>'+t+'</strong><small>'+d+'</small></a>').join('')+'</div>';};
 const ms34CalmRender=render;render=function(keepScroll){ms34CalmRender(keepScroll);if(ms34StorageIssue!=='read'&&S.onboarded){const names={oversikt:'Oversikt',budsjett:'Matbudsjett',kvitteringer:'Kvitteringer',naering:'Næring',trening:'Trening'};if(names[UI.route])document.title=names[UI.route]+' · Matskuffen 2.1';}};
 // Separate voluntary settings; never couple local contribution to terms or payment.
 const MS34_CONTRIB_INFO={product:['Ukjente produkter','GTIN, etikett og kilde; ingen inntaks- eller profildata.'],recipe:['Egne oppskrifter','Separat oppskriftskopi ved bekreftet rett til innholdet; ingen private notater.'],price:['Prisobservasjoner','Kontrollert varelinje, pakning, pris, butikk og dato; ingen råkvittering eller kjøpshistorikk.']};
@@ -6470,7 +6482,7 @@ function ms34BudgetPackPreview(menu=S.menu,meals=ms34BudgetState().meals,stock=S
   const opts=ms34PackQuotes(n.name,need,allergenKeys);if(opts.length<2)continue;
   // No automatic change to recipe or inventory; only an optional, dated comparison.
   const best=opts[0],reference=opts.find(p=>p.source===MS34_PACK_OPTIONS[n.name][0].source)||null;
-  rows.push({name:n.name,need,unit:best.unit,old:priced.cash,best,reference,options:opts});
+  rows.push({name:n.name,need,unit:best.unit,old:priced.cash,baselineProduct:priced.p.product,best,reference,options:opts});
  }
  const oldTotal=base.cash.cash,alternativeTotal=oldTotal+rows.reduce((sum,r)=>sum+r.best.cash-r.old,0);
  return {rows,unresolved,oldTotal,alternativeTotal,complete:base.complete,limit:base.limit};
@@ -7531,7 +7543,7 @@ const ms34AuditIntakeStatePrior=ms34IntakeState;ms34IntakeState=function(){const
 function ms34AuditPlan(days){const reports=[];for(const d of days)for(const meal of ['f','l','d','e','x']){const s=S.menu?.slots?.[d+'-'+meal],r=RECIPE_BY_ID[s?.id];if(r)reports.push(ms34AuditRecipe(r,s));}const metrics={};for(const k of NUT_KEYS){const valid=reports.filter(x=>x.servings&&x.metrics[k].value!==null);metrics[k]={value:reports.length&&valid.length===reports.length?valid.reduce((n,x)=>n+x.metrics[k].value/x.servings,0):null,known:valid.length,total:reports.length};}return {reports,metrics};}
 function ms34AuditPlanPanel(days){const a=ms34AuditPlan(days);return '<p class="muted">Planlagte gjennomsnittsporsjoner, ikke registrert inntak. Bakst/ekstra og faktisk individuelle andeler er ikke inkludert. Ingen måloppnåelse ved manglende grunnlag.</p>'+(a.reports.some(x=>x.rows.some(r=>r.userMeasured))?'<p class="muted text-xs">Enkelte tall bruker egne etiketter/målinger. Kontroller faktisk batch; ikke verifisert næringsanalyse.</p>':'')+'<div class="nut-grid">'+NUT_KEYS.map(k=>'<div><span>'+esc(NUT_LABELS[k][0])+'</span><b>'+(a.metrics[k].value!==null?'ca. ':'')+esc(ms34AuditText(a.metrics[k].value,k))+'</b><small>'+a.metrics[k].known+'/'+a.metrics[k].total+' måltider med komplett grunnlag</small></div>').join('')+'</div>';}
 dayNutHtml=function(d){return hasT()&&ms34AuditPlan([d]).reports.length?'<button class="day-nut" data-action="day-nut" data-d="'+d+'">Planlagt næring · se dekning</button>':'';};
-weekNutPanel=function(){return hasT()?'<section class="panel"><h2 class="h-title">Planlagt næring</h2>'+ms34AuditPlanPanel([0,1,2,3,4,5,6])+'</section>':'<div class="panel panel-soft">Karbohydratgrunnlag vises gratis i hver tilgjengelige oppskrift. Trening inkluderer planoppsummering og inntakslogg.</div>';};
+weekNutPanel=function(){return hasT()?'<section class="panel"><h2 class="h-title">Planlagt næring</h2>'+ms34AuditPlanPanel([0,1,2,3,4,5,6])+'</section>':'<div class="panel panel-soft">Karbohydratgrunnlag vises gratis i hver tilgjengelige oppskrift. Pro og Pro Familie inkluderer planoppsummering og inntakslogg.</div>';};
 A['day-nut']=el=>{if(hasT())openModal('<div class="p-5"><button class="btn" data-action="close-modal">Lukk</button><h2 class="h-title">Planlagt næring</h2>'+ms34AuditPlanPanel([Number(el.dataset.d)])+'</div>',{label:'Planlagt næring'});};
 A['week-nut']=()=>{if(hasT())openModal('<div class="p-5"><button class="btn" data-action="close-modal">Lukk</button><h2 class="h-title">Planlagt uke</h2>'+ms34AuditPlanPanel([0,1,2,3,4,5,6])+'</div>',{label:'Planlagt næring'});};
 
@@ -7664,7 +7676,7 @@ renderOnboarding=function(){
  return h;
 };
 A['ms34-quick-no-pantry']=()=>{if(!S.onboarded&&UI.obDraft&&UI.ob===OB_STEPS.length-1&&UI.obPantry==null)msFinishPantry();};
-const ms34QuickShell=renderShell;renderShell=function(inner){return ms34QuickShell(inner).replace('V34-17 lokal demo','V34-544 lokal demo');};
+const ms34QuickShell=renderShell;renderShell=function(inner){return ms34QuickShell(inner).replace('V34-17 lokal demo','V34-545 lokal demo');};
 
 // Confirmed cooking: actual selected stock deductions, never implied food intake.
 function ms34CookState(){
@@ -8495,7 +8507,7 @@ function ms34PackBatchApply(d,confirmed){
 const ms34PackBatchPrior=ms34PackChoicePanel;ms34PackChoicePanel=function(rows=ms34PackChoiceCandidates(),selected=ms34PackChoiceReview(rows)){
  const h=ms34PackBatchPrior(rows,selected),d=ms34PackBatchDraft(rows);return !h||!d?h:h.replace('</h2>','</h2><p class="text-sm">'+d.picks.length+' rimeligere, sammenlignbare pakningsvalg kan gjennomgås samlet.</p><button class="btn btn-sm" data-action="ms34-pack-batch-open">Gjennomgå rimeligere pakninger</button>');
 };
-A['ms34-pack-batch-open']=()=>{const d=ms34PackBatchDraft();if(!d)return toast('Ingen nye sammenlignbare rimeligere valg.','warn');const projection=ms34PackBatchBudgetProjection(d);if(!projection)return toast('Forutsetninger endret – gjennomgå på nytt.','warn');UI.ms34PackBatchPending=d;openModal('<form class="p-5" data-submit="ms34-pack-batch-save"><h2 class="h-title">Gjennomgå rimeligere pakninger</h2><p>Utvalgte, gjenstående automatiske varebehov for hele planen. Ikke hele handlekurven. Ingen valgte varer med kjent relevant sporadvarsel er foreslått her; dette er ikke allergisikkerhetskontroll.</p>'+d.picks.map(x=>'<div class="panel-soft p-2 mt-2"><b>'+esc(x.name)+'</b><p>'+esc(x.quote.product)+' · '+x.quote.packs+' × '+msExact(x.quote.size,x.quote.unit)+' · '+msExactNok(x.row.old)+' → '+msExactNok(x.quote.cash)+'</p><p class="text-xs"><a href="'+esc(x.quote.source)+'" target="_blank" rel="noopener noreferrer">Butikkilde '+esc(x.quote.date)+'</a></p>'+ms34PackLabelWarning(x.quote)+'</div>').join('')+'<p><b>Sammenlignede delbehov for hele planen: '+msExactNok(d.old)+' → '+msExactNok(d.next)+'</b> · estimert differanse '+msExactNok(d.saving)+'.</p>'+ms34PackBatchBudgetPanel(projection)+'<label class="label"><input type="checkbox" name="confirmed" required> Jeg velger disse handlebeskjedene og kontrollerer alle etiketter og priser før kjøp.</label><button class="btn btn-primary" type="submit">Lagre alle viste pakningsvalg</button></form>',{label:'Gjennomgå rimeligere pakninger'});};
+A['ms34-pack-batch-open']=()=>{const d=ms34PackBatchDraft();if(!d)return toast('Ingen nye sammenlignbare rimeligere valg.','warn');const projection=ms34PackBatchBudgetProjection(d);if(!projection)return toast('Forutsetninger endret – gjennomgå på nytt.','warn');UI.ms34PackBatchPending=d;openModal('<form class="p-5" data-submit="ms34-pack-batch-save"><h2 class="h-title">Gjennomgå rimeligere pakninger</h2><p>Utvalgte, gjenstående automatiske varebehov for hele planen. Ikke hele handlekurven. Ingen valgte varer med kjent relevant sporadvarsel er foreslått her; dette er ikke allergisikkerhetskontroll.</p>'+d.picks.map(ms34PackComparisonCard).join('')+'<p><b>Sammenlignede delbehov for hele planen: '+msExactNok(d.old)+' → '+msExactNok(d.next)+'</b> · estimert differanse '+msExactNok(d.saving)+'.</p>'+ms34PackBatchBudgetPanel(projection)+'<label class="label"><input type="checkbox" name="confirmed" required> Jeg velger disse handlebeskjedene og kontrollerer alle etiketter og priser før kjøp.</label><button class="btn btn-primary" type="submit">Lagre alle viste pakningsvalg</button></form>',{label:'Gjennomgå rimeligere pakninger'});};
 SUBMITS['ms34-pack-batch-save']=f=>{if(!ms34PackBatchApply(UI.ms34PackBatchPending,f.confirmed.checked===true)){if(!ms34StorageIssue)toast('Forutsetninger endret – gjennomgå på nytt.','warn');return;}UI.ms34PackBatchPending=null;closeAllModals();render(true);};
 const ms34PackBatchSwitch=ms32Switch;ms32Switch=function(id){UI.ms34PackBatchPending=null;return ms34PackBatchSwitch(id);};Object.assign(window.__ms32Profiles,{switch:ms32Switch});
 // v34-161: precise, bounded food caution from Norwegian official guidance.
@@ -11201,7 +11213,7 @@ const ms34PlainOnboardingPrior=renderOnboarding;renderOnboarding=function(...arg
 const ms34PlainOpenPrior=openModal;openModal=function(h,...args){return ms34PlainOpenPrior(ms34PlainUi(h),...args);};
 const ms34PlainReplacePrior=replaceModal;replaceModal=function(h,...args){return ms34PlainReplacePrior(ms34PlainUi(h),...args);};
 const ms34VersionSettingsPrior=VIEWS.innstillinger;
-VIEWS.innstillinger=function(...args){return '<section class="panel mb-3" aria-label="Testversjon"><h2 class="sec-title">Testversjon</h2><p><b>Matskuffen v34-544</b></p><p class="muted text-xs">Dette er den lokale nettleservisningen. Familietjenester, innlogging og betaling er ikke koblet til et ekte testmiljø her.</p></section>'+ms34VersionSettingsPrior(...args);};
+VIEWS.innstillinger=function(...args){return '<section class="panel mb-3" aria-label="Testversjon"><h2 class="sec-title">Testversjon</h2><p><b>Matskuffen v34-545</b></p><p class="muted text-xs">Dette er den lokale nettleservisningen. Familietjenester, innlogging og betaling er ikke koblet til et ekte testmiljø her.</p></section>'+ms34VersionSettingsPrior(...args);};
 
  // v34-425: optional exact package count/volume and price, only when
 // the user actually checks a compatible package. No stock or recipe change.
@@ -13642,7 +13654,7 @@ MS34_SIMPLE_STANDARD.Viltkraft='toroPrepared28l';
 })();
 
  // v34-534: compact estimates; only ordinary tap water is always available.
-const MS34_FRONTEND_VERSION='v34-544';
+const MS34_FRONTEND_VERSION='v34-545';
 const ms34Cover534Prior=pantryCover;
 pantryCover=function(stock,name,fam,need){
  if(name==='Vann')return {have:Infinity,buy:0,known:true,alwaysAvailable:true};
@@ -13860,7 +13872,8 @@ renderOnboarding=function(){return '<section class="notice m-3" role="note"><b>F
     { title: 'Dette har du hjemme', copy: 'Kryss av det du har og legg inn mengde hvis du vet den. Lageret følger med til neste uke og oppdateres når du bekrefter kjøp eller registrerer et uttak.', crop: [562, 153, 414, 417] },
     { title: 'Lag ukemenyen', copy: 'Velg dager og måltider for å få et menyforslag. Du kan bytte rett, velge variant eller tilpasse ingrediensene.', crop: [67, 704, 414, 370] },
     { title: 'Følg matbudsjettet', copy: 'Sett et budsjett for uka eller måneden. Sammenlign anslaget i handlelisten med det du betalte ved å registrere kvitteringen.', crop: [562, 704, 414, 370] },
-    { title: 'Se næringsinnholdet', copy: 'Se ca. kalorier, protein, fett og karbohydrater per porsjon. Åpne detaljene for å se beregningsgrunnlaget og om noe mangler.', crop: [305, 1213, 414, 285] }
+    { title: 'Se næringsinnholdet', copy: 'Se ca. kalorier, protein, fett og karbohydrater per porsjon. Åpne detaljene for å se beregningsgrunnlaget og om noe mangler.', crop: [305, 1213, 414, 285] },
+    { title: 'Velg planen som passer', plans: true }
   ];
   let firstSlide = 0;
 
@@ -13883,7 +13896,7 @@ renderOnboarding=function(){return '<section class="notice m-3" role="note"><b>F
       + '" aria-label="Velkomstguide" aria-describedby="ms34-guide-copy">'
       + '<p class="muted text-sm">' + (index + 1) + ' av ' + slides.length + '</p>'
       + '<h2 class="h-title text-2xl mt-2" data-guide-heading tabindex="-1">' + esc(step.title) + '</h2>'
-      + illustration(step.crop) + '<p id="ms34-guide-copy">' + esc(step.copy) + '</p>'
+      + (step.plans ? ms34IntroPlanCards() : illustration(step.crop) + '<p id="ms34-guide-copy">' + esc(step.copy) + '</p>')
       + '<div class="flex flex-wrap gap-2 mt-5">' + (index ? move('Tilbake', index - 1) : '')
       + (last ? '<button type="button" class="btn btn-primary" data-action="' + endAction + '">'
         + (modal ? 'Ferdig' : 'Kom i gang') + '</button>' : move('Neste', index + 1, true))
@@ -14043,27 +14056,13 @@ fLayout = function (profile) {
 })();
 
 (() => {
-  const introPlans = '<details class="mt-3"><summary class="cursor-pointer font-semibold">Dette får du med hver plan</summary>'
-    + '<dl class="mt-2 space-y-2 text-sm">'
-    + '<div><dt><strong>Gratis</strong></dt><dd>Et utvalg middager, lager og handleliste.</dd></div>'
-    + '<div><dt><strong>Pro</strong></dt><dd>Hele oppskriftsutvalget og planlegging av flere måltider.</dd></div>'
-    + '<div><dt><strong>Pro Familie</strong></dt><dd>Pro med felles ukeplan, lager og handleliste for familien.</dd></div>'
-    + '<div><dt><strong>Trening</strong></dt><dd>Alt i Pro Familie, pluss personlig inntaks- og treningslogg.</dd></div>'
-    + '</dl></details>';
-  const onboarding = renderOnboarding;
-  renderOnboarding = function (...args) {
-    const html = onboarding.apply(this, args);
-    if (!html.includes('>1 av 5</p>') || !html.includes('data-guide-heading')) return html;
-    return html.replace('<div class="flex flex-wrap gap-2 mt-5">', introPlans + '<div class="flex flex-wrap gap-2 mt-5">');
-  };
-
   function showTrainingRequirement(route, title, description) {
     const view = VIEWS[route];
     VIEWS[route] = function (...args) {
       if (hasT() || ms32GroupMode() || ms34EphemeralFamily) return view.apply(this, args);
       return '<section class="panel"><h1 class="h-title">' + esc(title) + '</h1>'
-        + '<p class="mt-2">' + esc(description) + ' er inkludert i Trening.</p>'
-        + '<a class="btn btn-primary mt-3" href="#/abonnement">Se Trening og øvrige abonnementer</a></section>';
+        + '<p class="mt-2">' + esc(description) + ' er inkludert i Pro og Pro Familie.</p>'
+        + '<a class="btn btn-primary mt-3" href="#/abonnement">Se Pro og Pro Familie</a></section>';
     };
   }
   showTrainingRequirement('naering', 'Inntakslogg', 'Registrering av eget matinntak');
@@ -14072,7 +14071,7 @@ fLayout = function (profile) {
   A['ms34-requires-pro'] = () => {
     if (hasP()) return;
     openModal('<div class="p-5"><h2 class="h-title">Flere måltider med Pro</h2>'
-      + '<p class="mt-2">Frokost og lunsj i ukeplanen er med i Pro, Pro Familie og Trening.</p>'
+      + '<p class="mt-2">Frokost og lunsj i ukeplanen er med i Pro og Pro Familie.</p>'
       + '<div class="flex flex-wrap gap-2 mt-4"><a class="btn btn-primary" href="#/abonnement" data-action="close-modal-go">Se abonnementer</a>'
       + '<button type="button" class="btn" data-action="close-modal">Lukk</button></div></div>', { label: 'Flere måltider med Pro' });
   };
@@ -14080,6 +14079,42 @@ fLayout = function (profile) {
   lockedTeaser = function (...args) {
     return teaser.apply(this, args).replace('href="#/abonnement" class="btn btn-sm">⭐ Pro',
       'href="#/abonnement" data-action="ms34-requires-pro" class="btn btn-sm">Se Pro');
+  };
+})();
+
+function ms34IntroPlanCards() {
+  return '<div id="ms34-guide-copy" class="intro-plan-list">'
+    + '<section><h3>Gratis</h3><p>Lag ukemeny fra et utvalg middager. Registrer det du har hjemme, og få en handleliste som tar hensyn til lageret.</p></section>'
+    + '<section><h3>Pro</h3><p>Få hele oppskriftsutvalget og planlegg flere måltider. Personlig inntakslogg, treningslogg og treningsmål er inkludert.</p></section>'
+    + '<section><h3>Pro Familie</h3><p>Alt i Pro, med felles ukeplan, lager og handleliste. Med en barnekonto kan for eksempel et barn foreslå én ekstra til middag. En voksen godkjenner før porsjonene og handlelista oppdateres.</p></section>'
+    + '</div>';
+}
+
+function ms34PackComparisonCard({name, row, quote}) {
+  const from = row.baselineProduct || 'Standardpakning for ' + name.toLowerCase();
+  return '<article class="pack-comparison"><h3 class="font-semibold">' + esc(name) + '</h3>'
+    + '<dl><div><dt>Fra</dt><dd>' + esc(from) + '</dd></div>'
+    + '<div><dt>Til</dt><dd>' + esc(quote.product) + '</dd></div></dl>'
+    + '<p class="text-sm"><strong>' + msExactNok(row.old) + ' → ' + msExactNok(quote.cash) + '</strong>'
+    + ' · ' + quote.packs + ' × ' + msExact(quote.size, quote.unit) + '</p>'
+    + ms34PackLabelWarning(quote).replace('<span> · Inneholder ', '<p class="text-sm"><strong>Inneholder:</strong> ').replace('</span>', '</p>')
+    + '<p class="text-xs mt-2"><a href="' + esc(quote.source) + '" target="_blank" rel="noopener noreferrer">Butikkilde</a> · ' + esc(quote.date) + '</p></article>';
+}
+
+(() => {
+  const audit = ms34AuditDetail;
+  ms34AuditDetail = function (...args) {
+    const html = audit.apply(this, args);
+    const note = html.match(/<p class="panel-soft p-2 text-sm" role="note"><b>Tilberedning og spist mengde:<\/b>[^]*?<\/p>/)?.[0];
+    const target = '<div class="ms34-nut-main-body">';
+    if (!note || !html.includes(target)) return html;
+    return html.replace(note, '').replace(target,
+      target + '<details class="mt-2"><summary>Tilberedning og spist mengde</summary>' + note + '</details>');
+  };
+  const checkout = checkoutModal;
+  checkoutModal = function (key, ...args) {
+    if (key === 'trening') return false;
+    return checkout.call(this, key, ...args);
   };
 })();
 
