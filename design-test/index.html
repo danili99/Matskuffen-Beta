@@ -256,6 +256,31 @@ body.layout-kompakt:is(.theme-avis, .theme-jordnaer) {
 }
 .lp-compact-theme b { background: var(--theme-preview-accent); }
 </style>
+<style id="welcome-page-style">
+.welcome-page {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .75rem;
+  padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right))
+    max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+}
+.welcome-page > .ob-card, .welcome-test-note {
+  width: 100%;
+  max-width: 40rem;
+  min-width: 0;
+}
+.welcome-page > .ob-card { margin-block: auto; }
+.welcome-test-note { margin: 0; }
+.welcome-page [data-guide-heading] { hyphens: manual; }
+@media (max-width: 600px) {
+  .welcome-page { background: var(--surface); }
+  .welcome-page > .ob-card { padding: .5rem 0; border: 0; box-shadow: none; }
+  .welcome-page [data-guide-heading] { font-size: clamp(1.35rem, 6vw, 1.85rem); }
+}
+</style>
 </head>
 <body class="layout-kort">
 <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[90] btn">Hopp til innhold</a>
@@ -3596,8 +3621,8 @@ function renderWeek() {
   }
   const freeInfo = !hasP() ? `<div class="panel panel-soft flex flex-wrap items-center gap-3"><span class="text-2xl" aria-hidden="true">🆓</span><div class="flex-1 min-w-[200px]"><b>Gratisversjonen</b><div class="muted text-sm">Middager fra ${freePool(S.profile).length} gratisretter + ${S.ent.unlocked.length} opplåste. Du har ${plural(S.ent.credits, 'opplåsing', 'opplåsinger')} igjen.</div></div><a href="#/abonnement" class="btn btn-sm btn-primary">⭐ Få mer</a></div>${lockedTeaser('f')}` : '';
   const emptyWeek = !Object.keys(S.menu.slots).length ? `<div class="empty empty-week"><div class="text-5xl mb-2" aria-hidden="true">🗓️</div><p class="font-semibold">Uka er tom</p><p class="muted">Trykk «Lag ny uke» for et ferdig forslag – eller velg retter selv under hver dag.</p><button class="btn btn-primary mt-3" data-action="regen-week">🎲 Lag ny uke</button></div>` : '';
-  return pageHead(L === 'magasin' ? 'Ukens meny' : 'Ukesmeny', sub, weekToolbar()) + `<div class="space-y-4">${peopleBar()}${noticeHtml()}${emptyWeek}${freeInfo}</div>` +
-    `<div class="${L === 'magasin' ? 'mag-week' : L === 'kompakt' ? 'cmp-week' : 'krt-week'} mt-5">${days}</div>${extrasHtml()}<div class="mt-6">${bakeOfWeekHtml()}</div><div class="mt-6">${weekNutPanel()}</div>`;
+  return pageHead(L === 'magasin' ? 'Ukens meny' : 'Ukesmeny', sub, weekToolbar()) + `<div class="space-y-4">${noticeHtml()}${emptyWeek}</div>` +
+    `<div class="${L === 'magasin' ? 'mag-week' : L === 'kompakt' ? 'cmp-week' : 'krt-week'} mt-5">${days}</div>${extrasHtml()}<details class="panel mt-4"><summary class="cursor-pointer font-semibold">Porsjoner og planfunksjoner</summary><div class="space-y-4 mt-3">${peopleBar()}${freeInfo}${bakeOfWeekHtml()}${weekNutPanel()}</div></details>`;
 }
 
 // ---- recipes.js ----
@@ -6270,7 +6295,7 @@ function ms34ContributionCommit(kind,fn){
 }
 function ms34ContributionSet(kind,on){if(typeof on!=='boolean')return false;return ms34ContributionCommit(kind,s=>{s.auto=on;return true;});}
 function ms34ContributionPanel(){if(!ms34OwnWritable())return '';return '<section class="panel mt-3"><h2 class="sec-title">Frivillige lokale bidrag</h2><p>Av som standard. Velg selv hvert formål; endre når som helst under Innstillinger. Ingen innsending eller publisering i demoen, og privat bruk krever ikke bidrag.</p>'+Object.entries(MS34_CONTRIB_INFO).map(([k,[name,desc]])=>{const s=ms34ContributionState(k);return '<div class="panel-soft p-2 mt-2"><b>'+name+'</b><p class="muted text-sm">'+desc+'</p><button class="btn btn-sm" aria-pressed="'+!!s.auto+'" data-action="ms34-contrib-toggle" data-id="'+k+'">'+(s.auto?'På – slå av':'Av – slå på')+'</button>'+(S.onboarded?'<p class="muted text-xs">'+s.queue.length+' lokale forslag. Av stopper nye forslag.</p><button class="btn btn-sm" data-action="ms34-contrib-clear" data-id="'+k+'">Slett lokal vurderingskø</button>':'')+'</div>';}).join('')+'</section>';}
-const ms34ContribOnboard=renderOnboarding;renderOnboarding=function(){const h=ms34ContribOnboard();return UI.obPantry===null&&UI.ob===OB_STEPS.length-1?h.replace('<div class="ob-nav',ms34ContributionPanel()+'<div class="ob-nav'):h;};
+
 const ms34ContribSettings=VIEWS.innstillinger;VIEWS.innstillinger=()=>ms34ContributionPanel()+ms34ContribSettings();
 A['ms34-contrib-toggle']=el=>{if(!ms34OwnWritable())return;const k=el.dataset.id,s=ms34ContributionState(k);if(s&&ms34ContributionSet(k,!s.auto))render(true);};
 A['ms34-contrib-clear']=el=>{if(ms34OwnWritable()&&S.onboarded&&ms34ContributionState(el.dataset.id))confirmBox('Slett lokale forslag?','Dette fjerner alle lokale forslag for valgt formål, ikke private oppskrifter, kvitteringer eller inntakslogg.','ms34-contrib-clear-ok','Slett forslag',true,el.dataset.id);};
@@ -7630,7 +7655,7 @@ renderOnboarding=function(){
  return h;
 };
 A['ms34-quick-no-pantry']=()=>{if(!S.onboarded&&UI.obDraft&&UI.ob===OB_STEPS.length-1&&UI.obPantry==null)msFinishPantry();};
-const ms34QuickShell=renderShell;renderShell=function(inner){return ms34QuickShell(inner).replace('V34-17 lokal demo','V34-540 lokal demo');};
+const ms34QuickShell=renderShell;renderShell=function(inner){return ms34QuickShell(inner).replace('V34-17 lokal demo','V34-542 lokal demo');};
 
 // Confirmed cooking: actual selected stock deductions, never implied food intake.
 function ms34CookState(){
@@ -11167,7 +11192,7 @@ const ms34PlainOnboardingPrior=renderOnboarding;renderOnboarding=function(...arg
 const ms34PlainOpenPrior=openModal;openModal=function(h,...args){return ms34PlainOpenPrior(ms34PlainUi(h),...args);};
 const ms34PlainReplacePrior=replaceModal;replaceModal=function(h,...args){return ms34PlainReplacePrior(ms34PlainUi(h),...args);};
 const ms34VersionSettingsPrior=VIEWS.innstillinger;
-VIEWS.innstillinger=function(...args){return '<section class="panel mb-3" aria-label="Testversjon"><h2 class="sec-title">Testversjon</h2><p><b>Matskuffen v34-540</b></p><p class="muted text-xs">Dette er den lokale nettleservisningen. Familietjenester, innlogging og betaling er ikke koblet til et ekte testmiljø her.</p></section>'+ms34VersionSettingsPrior(...args);};
+VIEWS.innstillinger=function(...args){return '<section class="panel mb-3" aria-label="Testversjon"><h2 class="sec-title">Testversjon</h2><p><b>Matskuffen v34-542</b></p><p class="muted text-xs">Dette er den lokale nettleservisningen. Familietjenester, innlogging og betaling er ikke koblet til et ekte testmiljø her.</p></section>'+ms34VersionSettingsPrior(...args);};
 
  // v34-425: optional exact package count/volume and price, only when
 // the user actually checks a compatible package. No stock or recipe change.
@@ -13608,7 +13633,7 @@ MS34_SIMPLE_STANDARD.Viltkraft='toroPrepared28l';
 })();
 
  // v34-534: compact estimates; only ordinary tap water is always available.
-const MS34_FRONTEND_VERSION='v34-540';
+const MS34_FRONTEND_VERSION='v34-542';
 const ms34Cover534Prior=pantryCover;
 pantryCover=function(stock,name,fam,need){
  if(name==='Vann')return {have:Infinity,buy:0,known:true,alwaysAvailable:true};
@@ -13861,7 +13886,7 @@ renderOnboarding=function(){return '<section class="notice m-3" role="note"><b>F
   const onboarding = renderOnboarding;
   renderOnboarding = function (...args) {
     if (!firstRun()) return onboarding.apply(this, args);
-    return '<main class="ob-wrap"><div class="notice text-xs mb-3" role="note">Familietest · Bruk bare oppdiktede data.</div>'
+    return '<main class="welcome-page"><div class="welcome-test-note notice text-xs" role="note">Familietest · Bruk bare oppdiktede data.</div>'
       + card(firstSlide, false) + '</main>';
   };
 
@@ -13940,6 +13965,49 @@ fLayout = function (profile) {
   }
   return html;
 };
+
+// Show the actual plan before optional tools.
+(() => {
+  const previousWeek = VIEWS.uke;
+  VIEWS.uke = function (...args) {
+    const html = previousWeek.apply(this, args);
+    const heading = html.indexOf('<div class="page-head">');
+    if (heading <= 0) return html;
+    const tools = html.slice(0, heading);
+    const dayFilter = tools.match(/<nav class="panel mb-4" aria-label="Velg dag">[\s\S]*?<\/nav>/)?.[0] || '';
+    const plan = html.slice(heading);
+    const headingEnd = plan.indexOf('<div class="space-y-4">');
+    if (headingEnd < 0) return html;
+    return plan.slice(0, headingEnd)
+      + dayFilter.replace(/<p class="muted text-xs mt-2">Visning av [\s\S]*?<\/p>/, '')
+      + plan.slice(headingEnd)
+      + '<details class="panel mt-4"><summary class="cursor-pointer font-semibold">Flere planvalg</summary>'
+      + '<div class="mt-3">' + tools.replace(dayFilter, '') + '</div></details>';
+  };
+
+  const previousOnboarding = renderOnboarding;
+  renderOnboarding = function (...args) {
+    const html = previousOnboarding.apply(this, args);
+    if (UI.ob === 0 && html.includes('data-guide-heading') && html.includes('>Kom i gang</button>')) {
+      return html.replace('>Kom i gang</button>', '>Tilpass oppsettet</button>')
+        .replace('<button type="button" class="btn" data-action="ms34-guide-start">Hopp over</button>',
+          '<button type="button" class="btn" data-action="ob-quick">Prøv med standardvalg</button>')
+        .replace('</div></section>', '</div><p class="muted text-sm mt-2">Standardvalg bruker to personer og ingen registrerte allergier.</p></section>');
+    }
+    if (UI.obPantry !== null || UI.ob !== OB_STEPS.length - 1 || !UI.obDraft) return html;
+    const profile = UI.obDraft;
+    const allergyNames = profile.allergies.map(key => ALLERGENS[key]).filter(Boolean)
+      .concat(profile.allergyText ? [profile.allergyText] : []);
+    const summary = '<p class="text-lg font-semibold">' + esc(plural(profile.people, 'person', 'personer')) + '</p>'
+      + '<p class="muted">' + esc(DIETS[profile.diet].label) + ' · ' + esc(LAYOUTS[profile.layout].label) + '</p>'
+      + (allergyNames.length ? '<p class="mt-2">Allergier: ' + esc(allergyNames.join(', ')) + '</p>' : '')
+      + '<p class="muted mt-3">Menyen er klar til å settes opp. Du kan legge inn det du har hjemme nå eller senere.</p>';
+    return html.replace(/<div class="mt-6">[\s\S]*?(?=<div class="ob-nav)/, '<div class="mt-6">' + summary + '</div>')
+      .replace('class="btn btn-primary btn-lg" data-action="ob-finish">Registrer matvarer →', 'class="btn" data-action="ob-finish">Legg inn matvarer')
+      .replace('class="btn w-full mt-3" data-action="ms34-quick-no-pantry">Lag meny nå – uten lagerregistrering', 'class="btn btn-primary w-full mt-3" data-action="ms34-quick-no-pantry">Gå til ukesmenyen');
+  };
+  OB_STEPS.at(-1).t = 'Klar for ukesmenyen';
+})();
 
  document.addEventListener('DOMContentLoaded', init);
 </script>
