@@ -281,6 +281,15 @@ body.layout-kompakt:is(.theme-avis, .theme-jordnaer) {
   .welcome-page [data-guide-heading] { font-size: clamp(1.35rem, 6vw, 1.85rem); }
 }
 </style>
+<style>
+.contributions > summary { cursor:pointer; font-weight:700; padding-block:.45rem; }
+.contribution-list { list-style:none; margin:.8rem 0 0; padding:0; }
+.contribution-row { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:.25rem .75rem; padding:.8rem 0; border-top:1px solid var(--border); }
+.contribution-row p { margin:.15rem 0 0; overflow-wrap:anywhere; }
+.contribution-switch { display:flex; align-items:center; gap:.4rem; min-height:44px; padding:.25rem; align-self:start; }
+.contribution-switch .switch { flex-shrink:0; }
+.contribution-queue { grid-column:1/-1; display:flex; flex-wrap:wrap; align-items:center; gap:.35rem .65rem; }
+</style>
 </head>
 <body class="layout-kort">
 <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[90] btn">Hopp til innhold</a>
@@ -7655,7 +7664,7 @@ renderOnboarding=function(){
  return h;
 };
 A['ms34-quick-no-pantry']=()=>{if(!S.onboarded&&UI.obDraft&&UI.ob===OB_STEPS.length-1&&UI.obPantry==null)msFinishPantry();};
-const ms34QuickShell=renderShell;renderShell=function(inner){return ms34QuickShell(inner).replace('V34-17 lokal demo','V34-542 lokal demo');};
+const ms34QuickShell=renderShell;renderShell=function(inner){return ms34QuickShell(inner).replace('V34-17 lokal demo','V34-543 lokal demo');};
 
 // Confirmed cooking: actual selected stock deductions, never implied food intake.
 function ms34CookState(){
@@ -11192,7 +11201,7 @@ const ms34PlainOnboardingPrior=renderOnboarding;renderOnboarding=function(...arg
 const ms34PlainOpenPrior=openModal;openModal=function(h,...args){return ms34PlainOpenPrior(ms34PlainUi(h),...args);};
 const ms34PlainReplacePrior=replaceModal;replaceModal=function(h,...args){return ms34PlainReplacePrior(ms34PlainUi(h),...args);};
 const ms34VersionSettingsPrior=VIEWS.innstillinger;
-VIEWS.innstillinger=function(...args){return '<section class="panel mb-3" aria-label="Testversjon"><h2 class="sec-title">Testversjon</h2><p><b>Matskuffen v34-542</b></p><p class="muted text-xs">Dette er den lokale nettleservisningen. Familietjenester, innlogging og betaling er ikke koblet til et ekte testmiljø her.</p></section>'+ms34VersionSettingsPrior(...args);};
+VIEWS.innstillinger=function(...args){return '<section class="panel mb-3" aria-label="Testversjon"><h2 class="sec-title">Testversjon</h2><p><b>Matskuffen v34-543</b></p><p class="muted text-xs">Dette er den lokale nettleservisningen. Familietjenester, innlogging og betaling er ikke koblet til et ekte testmiljø her.</p></section>'+ms34VersionSettingsPrior(...args);};
 
  // v34-425: optional exact package count/volume and price, only when
 // the user actually checks a compatible package. No stock or recipe change.
@@ -13633,7 +13642,7 @@ MS34_SIMPLE_STANDARD.Viltkraft='toroPrepared28l';
 })();
 
  // v34-534: compact estimates; only ordinary tap water is always available.
-const MS34_FRONTEND_VERSION='v34-542';
+const MS34_FRONTEND_VERSION='v34-543';
 const ms34Cover534Prior=pantryCover;
 pantryCover=function(stock,name,fam,need){
  if(name==='Vann')return {have:Infinity,buy:0,known:true,alwaysAvailable:true};
@@ -14007,6 +14016,30 @@ fLayout = function (profile) {
       .replace('class="btn w-full mt-3" data-action="ms34-quick-no-pantry">Lag meny nå – uten lagerregistrering', 'class="btn btn-primary w-full mt-3" data-action="ms34-quick-no-pantry">Gå til ukesmenyen');
   };
   OB_STEPS.at(-1).t = 'Klar for ukesmenyen';
+})();
+
+(() => {
+  let expanded = false;
+  document.addEventListener('toggle', event => {
+    if (event.target.id === 'contribution-settings' && event.target.isConnected) expanded = event.target.open;
+  }, true);
+  ms34ContributionPanel = function () {
+    if (!ms34OwnWritable()) return '';
+    return '<details id="contribution-settings" class="panel contributions mt-3"' + (expanded ? ' open' : '')
+      + '><summary>Frivillige bidrag</summary><p class="muted text-sm">Velg hva du vil bidra med. Forslagene lagres lokalt i testen.</p>'
+      + '<ul class="contribution-list">' + Object.entries(MS34_CONTRIB_INFO).map(([id, [name, description]]) => {
+        const state = ms34ContributionState(id), checked = !!state.auto, count = state.queue.length;
+        return '<li class="contribution-row"><div><strong>' + esc(name) + '</strong><p class="muted text-sm">'
+          + esc(description) + '</p></div><button type="button" class="contribution-switch toggle-row" role="switch" aria-checked="'
+          + checked + '" aria-label="' + esc(name) + '" data-action="ms34-contrib-toggle" data-id="' + esc(id)
+          + '"><span class="text-xs" aria-hidden="true">' + (checked ? 'På' : 'Av')
+          + '</span><span class="switch" aria-hidden="true"><span></span></span></button>'
+          + (count ? '<div class="contribution-queue"><span class="muted text-xs">' + plural(count, 'testforslag', 'testforslag')
+            + '</span><button type="button" class="btn btn-sm" data-action="ms34-contrib-clear" data-id="' + esc(id)
+            + '" aria-label="Slett testforslag for ' + esc(name.toLowerCase()) + '">Slett testforslag</button></div>' : '')
+          + '</li>';
+      }).join('') + '</ul></details>';
+  };
 })();
 
  document.addEventListener('DOMContentLoaded', init);
