@@ -7664,7 +7664,7 @@ renderOnboarding=function(){
  return h;
 };
 A['ms34-quick-no-pantry']=()=>{if(!S.onboarded&&UI.obDraft&&UI.ob===OB_STEPS.length-1&&UI.obPantry==null)msFinishPantry();};
-const ms34QuickShell=renderShell;renderShell=function(inner){return ms34QuickShell(inner).replace('V34-17 lokal demo','V34-543 lokal demo');};
+const ms34QuickShell=renderShell;renderShell=function(inner){return ms34QuickShell(inner).replace('V34-17 lokal demo','V34-544 lokal demo');};
 
 // Confirmed cooking: actual selected stock deductions, never implied food intake.
 function ms34CookState(){
@@ -11201,7 +11201,7 @@ const ms34PlainOnboardingPrior=renderOnboarding;renderOnboarding=function(...arg
 const ms34PlainOpenPrior=openModal;openModal=function(h,...args){return ms34PlainOpenPrior(ms34PlainUi(h),...args);};
 const ms34PlainReplacePrior=replaceModal;replaceModal=function(h,...args){return ms34PlainReplacePrior(ms34PlainUi(h),...args);};
 const ms34VersionSettingsPrior=VIEWS.innstillinger;
-VIEWS.innstillinger=function(...args){return '<section class="panel mb-3" aria-label="Testversjon"><h2 class="sec-title">Testversjon</h2><p><b>Matskuffen v34-543</b></p><p class="muted text-xs">Dette er den lokale nettleservisningen. Familietjenester, innlogging og betaling er ikke koblet til et ekte testmiljø her.</p></section>'+ms34VersionSettingsPrior(...args);};
+VIEWS.innstillinger=function(...args){return '<section class="panel mb-3" aria-label="Testversjon"><h2 class="sec-title">Testversjon</h2><p><b>Matskuffen v34-544</b></p><p class="muted text-xs">Dette er den lokale nettleservisningen. Familietjenester, innlogging og betaling er ikke koblet til et ekte testmiljø her.</p></section>'+ms34VersionSettingsPrior(...args);};
 
  // v34-425: optional exact package count/volume and price, only when
 // the user actually checks a compatible package. No stock or recipe change.
@@ -13642,7 +13642,7 @@ MS34_SIMPLE_STANDARD.Viltkraft='toroPrepared28l';
 })();
 
  // v34-534: compact estimates; only ordinary tap water is always available.
-const MS34_FRONTEND_VERSION='v34-543';
+const MS34_FRONTEND_VERSION='v34-544';
 const ms34Cover534Prior=pantryCover;
 pantryCover=function(stock,name,fam,need){
  if(name==='Vann')return {have:Infinity,buy:0,known:true,alwaysAvailable:true};
@@ -14039,6 +14039,47 @@ fLayout = function (profile) {
             + '" aria-label="Slett testforslag for ' + esc(name.toLowerCase()) + '">Slett testforslag</button></div>' : '')
           + '</li>';
       }).join('') + '</ul></details>';
+  };
+})();
+
+(() => {
+  const introPlans = '<details class="mt-3"><summary class="cursor-pointer font-semibold">Dette får du med hver plan</summary>'
+    + '<dl class="mt-2 space-y-2 text-sm">'
+    + '<div><dt><strong>Gratis</strong></dt><dd>Et utvalg middager, lager og handleliste.</dd></div>'
+    + '<div><dt><strong>Pro</strong></dt><dd>Hele oppskriftsutvalget og planlegging av flere måltider.</dd></div>'
+    + '<div><dt><strong>Pro Familie</strong></dt><dd>Pro med felles ukeplan, lager og handleliste for familien.</dd></div>'
+    + '<div><dt><strong>Trening</strong></dt><dd>Alt i Pro Familie, pluss personlig inntaks- og treningslogg.</dd></div>'
+    + '</dl></details>';
+  const onboarding = renderOnboarding;
+  renderOnboarding = function (...args) {
+    const html = onboarding.apply(this, args);
+    if (!html.includes('>1 av 5</p>') || !html.includes('data-guide-heading')) return html;
+    return html.replace('<div class="flex flex-wrap gap-2 mt-5">', introPlans + '<div class="flex flex-wrap gap-2 mt-5">');
+  };
+
+  function showTrainingRequirement(route, title, description) {
+    const view = VIEWS[route];
+    VIEWS[route] = function (...args) {
+      if (hasT() || ms32GroupMode() || ms34EphemeralFamily) return view.apply(this, args);
+      return '<section class="panel"><h1 class="h-title">' + esc(title) + '</h1>'
+        + '<p class="mt-2">' + esc(description) + ' er inkludert i Trening.</p>'
+        + '<a class="btn btn-primary mt-3" href="#/abonnement">Se Trening og øvrige abonnementer</a></section>';
+    };
+  }
+  showTrainingRequirement('naering', 'Inntakslogg', 'Registrering av eget matinntak');
+  showTrainingRequirement('trening', 'Treningslogg', 'Treningslogg og treningsmål');
+
+  A['ms34-requires-pro'] = () => {
+    if (hasP()) return;
+    openModal('<div class="p-5"><h2 class="h-title">Flere måltider med Pro</h2>'
+      + '<p class="mt-2">Frokost og lunsj i ukeplanen er med i Pro, Pro Familie og Trening.</p>'
+      + '<div class="flex flex-wrap gap-2 mt-4"><a class="btn btn-primary" href="#/abonnement" data-action="close-modal-go">Se abonnementer</a>'
+      + '<button type="button" class="btn" data-action="close-modal">Lukk</button></div></div>', { label: 'Flere måltider med Pro' });
+  };
+  const teaser = lockedTeaser;
+  lockedTeaser = function (...args) {
+    return teaser.apply(this, args).replace('href="#/abonnement" class="btn btn-sm">⭐ Pro',
+      'href="#/abonnement" data-action="ms34-requires-pro" class="btn btn-sm">Se Pro');
   };
 })();
 
