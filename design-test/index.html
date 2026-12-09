@@ -302,6 +302,39 @@ body.layout-kompakt:is(.theme-avis, .theme-jordnaer) {
 .pack-comparison dt { color:var(--muted); font-size:.82rem; }
 .pack-comparison dd { margin:0; overflow-wrap:anywhere; }
 </style>
+<style id="ms34-v547-style">
+body.layout-kompakt.theme-lys {
+  color-scheme: light;
+  --bg: #f4f6fa;
+  --surface: #fff;
+  --surface2: #eef2f8;
+  --text: #202b3b;
+  --muted: #545f70;
+  --border: #d6deea;
+  --accent: #2b54a2;
+  --accent-ink: #fff;
+  --accent-soft: #e7effe;
+  --accent2: #64477a;
+  --warn: #805510;
+  --warn-soft: #fbefd1;
+  --danger: #a12727;
+  --ok: #246044;
+}
+.layout-kompakt.theme-lys .img-fb { filter: none; }
+.layout-kompakt.theme-lys .fav-float { background: var(--surface); }
+.lp.theme-lys {
+  --theme-preview-bg: #f4f6fa;
+  --theme-preview-panel: #fff;
+  --theme-preview-accent: #2b54a2;
+}
+.settings-setup .opt-card { min-width: 0; text-align: left; }
+.settings-setup [role="radiogroup"] { grid-template-columns: repeat(2,minmax(0,1fr)); }
+@media (max-width: 370px) {
+  .settings-setup [role="radiogroup"] { grid-template-columns: minmax(0,1fr); }
+}
+.settings-group > summary { cursor: pointer; min-height: 44px; padding-block: .55rem; }
+[data-ms34-settings-core] { display: grid; gap: .65rem; }
+</style>
 </head>
 <body class="layout-kort">
 <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[90] btn">Hopp til innhold</a>
@@ -809,8 +842,10 @@ function ms34RecipeFitsMeal(r,meal){return meal==='e'?['f','l'].includes(r.meal)
 function pickOption(rec, profile, rng, m) {
   const opts = allowedOptions(rec, profile, m); if (!opts.length) return null;
   if (opts.length === 1) return opts[0].key;
-  const nonBase = opts.filter(o => o.key); if (nonBase.length && rng() < 0.75) return nonBase[Math.floor(rng() * nonBase.length)].key;
-  return opts[Math.floor(rng() * opts.length)].key;
+  if (opts.some(o => o.key === '')) return '';
+  const ordinary = opts.filter(o => o.key !== 'okonomi');
+  const pool = ordinary.length ? ordinary : opts;
+  return pool[Math.floor(rng() * pool.length)].key;
 }
 function candidatesFor(meal, profile, ent, m, favs) {
   const acc = accessibleIds(profile, ent);
@@ -4008,18 +4043,19 @@ function settingsSection(id, title, body, open) {
 function renderSettings() {
   const p = S.profile;
   return pageHead('Innstillinger', 'Endringer lagres med en gang og menyen sjekkes mot nye krav.', '') + `<div class="space-y-3">
-  ${settingsSection('people', '👥 Husstand', fPeople(p), true)}
+  <div data-ms34-settings-core>
+  ${settingsSection('people', 'Husstand', fPeople(p))}
   ${settingsSection('diet', '🥗 Kosthold', fDiet(p))}
   ${settingsSection('prefs', '❤️ Preferanser', fPrefs(p))}
   ${settingsSection('allergy', '⚠️ Allergier', fAllergies(p))}
   ${settingsSection('dislike', '🙅 Liker ikke', fDislikes(p))}
   ${settingsSection('portions', '🥔 Porsjonsstørrelser', fPortions(p))}
   ${settingsSection('goal', '🎯 Treningsmål', fGoal(p))}
-  ${settingsSection('look', '🎨 Utseende og måltider', fLayout(p) + `<div class="mt-2">${toggleRow('f-staples', p.hideStaples, '🏠 Skjul basisvarer i handlelisten', 'Salt, pepper, olje og sukker havner i en egen sammenfoldet gruppe')}</div>`, true)}
+  ${settingsSection('shopping', 'Handleliste', toggleRow('f-staples', p.hideStaples, 'Skjul basisvarer', 'Salt, pepper, olje og sukker samles i en egen gruppe'))}
   ${settingsSection('sim', '🧪 Simuler bruk', `<p class="muted mb-3">Kjører ${SIM_PERSONAS.length} husstander gjennom appen (meny, allergier, skalering, handleliste, lager, låsing og bytte) og viser resultatet.</p><button class="btn btn-primary" data-action="simulate">▶️ Kjør simulering</button>${S.lastSim ? `<p class="muted text-sm mt-2">Sist kjørt ${new Date(S.lastSim.t).toLocaleString('nb-NO')}: ${S.lastSim.pass}/${S.lastSim.total} sjekker OK. <button class="link" data-action="sim-show">Vis</button></p>` : ''}`)}
   ${settingsSection('dev', '🛠️ Utvikler', toggleRow('dev', S.ent.dev, 'Lås opp alt (utviklermodus)', 'Gir tilgang til alle retter og funksjoner uten abonnement'))}
   ${settingsSection('reset', '♻️ Tilbakestill', `<p class="muted mb-3">Sletter profil, meny, handleliste, Hjemme, favoritter og kjøp på denne enheten.</p><button class="btn btn-danger" data-action="reset-ask">Slett alle data</button>`)}
-  </div><p class="muted text-xs mt-6 text-center">Matskuffen · ${RECIPES.filter(r => r.meal !== 's').length} oppskrifter + ${RECIPES.filter(r => r.meal === 's').length} sauser · næringsverdier er beregnede ca.-verdier · data lagres bare lokalt i nettleseren</p>`;
+  </div></div><!-- ms34-settings-core-end --><p class="muted text-xs mt-6 text-center">Matskuffen · ${RECIPES.filter(r => r.meal !== 's').length} oppskrifter + ${RECIPES.filter(r => r.meal === 's').length} sauser · næringsverdier er beregnede ca.-verdier · data lagres bare lokalt i nettleseren</p>`;
 }
 // ---------- Simulering ----------
 const SIM_PERSONAS = [
@@ -5074,7 +5110,9 @@ buildShoppingLines=function(menu,profile){
   if(measured){const spec=ms34MeasuredBasisSpec(name);if(p&&unitFamily(p.unit)===spec.fam&&need.length===1&&need[0].fam===spec.fam&&lines.every(l=>Number.isFinite(l.amount)&&l.amount>0&&unitFamily(l.unit)===spec.fam))out.push(...lines);else out.push({...lines[0],amount:1,unit:'avklar'});continue;}
   if(ms34SpiceOnly(name)){out.push({...lines[0],...ms34SpiceProcurement(name,lines,p)});continue;}
   if(need.length!==1){out.push({...lines[0],amount:1,unit:'avklar'});continue;}
-  const n=need[0],quote=msPricedNeed(name,n.fam,n.total,true);
+  const n=need[0];
+  if(ms34KeepSoyVolume(name,n,lines)){out.push(...lines);continue;}
+  const quote=msPricedNeed(name,n.fam,n.total,true);
   if(quote&&quote.p===p&&!quote.estimated&&Number.isSafeInteger(quote.packs)&&quote.packs>0){out.push({...lines[0],amount:quote.packs,unit:'pakning'});continue;}
   // Preserve quantity for estimated conversion, different product basis or unknown price.
   out.push(...lines);
@@ -6464,7 +6502,7 @@ function ms34PackQuotes(name,need,allergenKeys=new Set()){
  if(!Number.isFinite(need)||need<=0||!Object.hasOwn(MS34_PACK_OPTIONS,name))return [];
  return MS34_PACK_OPTIONS[name].filter(p=>!p.contains.some(k=>allergenKeys.has(k))).map(p=>{
   const size=p.g??p.ml??p.count,unit=p.count?'stk':p.ml?'ml':'g',packs=Math.ceil(need/size-1e-9);if(!Number.isSafeInteger(packs)||packs<=0||p.max&&packs>p.max)return null;
-  return {...p,size,unit,packs,cash:Math.round(packs*p.kr*100)/100,rest:Math.max(0,packs*size-need),need,date:'2026-12-01',profileTrace:p.traces.some(k=>allergenKeys.has(k)),traceKnown:p.traces.length>0};
+  return {...p,size,unit,packs,cash:Math.round(packs*p.kr*100)/100,rest:Math.max(0,packs*size-need),need,date:p.observed||'2026-12-01',profileTrace:p.traces.some(k=>allergenKeys.has(k)),traceKnown:p.traces.length>0};
  }).filter(Boolean).sort((a,b)=>a.cash-b.cash||a.rest-b.rest);
 }
 function ms34BudgetPackPreview(menu=S.menu,meals=ms34BudgetState().meals,stock=S.pantry){
@@ -6490,7 +6528,7 @@ function ms34BudgetPackPreview(menu=S.menu,meals=ms34BudgetState().meals,stock=S
 function ms34PackLabelWarning(o){const list=a=>esc(a.map(k=>ALLERGENS[k]||k).join(', '));return (o.contains.length?'<span> · Inneholder '+list(o.contains)+'</span>':'')+(o.traces.length?'<p class="badge badge-warn" role="note"><b>Kan inneholde spor av '+list(o.traces)+'</b>'+(o.profileTrace?' · Relevant for valgte allergier; vurder etikett før kjøp. Ikke en trygghetsvurdering.':'')+'</p>':'<p class="muted text-xs">Ingen dokumentert spormerking i denne kilden; etikett må sjekkes.</p>');}
 function ms34PackUnresolvedMarkup(p){return p.unresolved?.length?'<div class="panel panel-soft mt-3"><b>Mulige pakninger – mengde må kontrolleres</b><p>Her vises bare pris per pakning, ikke beregnet total eller besparelse. Ingen av valgene er lagt inn i sammenliknet beløp.</p>'+p.unresolved.map(r=>'<p><b>'+esc(r.name)+'</b> · oppskriftene bruker '+esc(r.requirements.join(' + '))+'</p>'+r.options.map(o=>'<div class="text-xs"><a href="'+esc(o.source)+'" target="_blank" rel="noopener">'+esc(o.product)+'</a> · '+msExactNok(o.kr)+' per pakning'+(o.labelUrl?' · <a href="'+esc(o.labelUrl)+'" target="_blank" rel="noopener">Ingrediensopplysninger</a>':'')+(o.method?' · '+esc(o.method):'')+ms34PackLabelWarning(o)+'</div>').join('')).join('')+'</div>':'';}
 const ms34BudgetPackViewPrior=VIEWS.budsjett;
-VIEWS.budsjett=()=>{const h=ms34BudgetPackViewPrior();if(ms32GroupMode())return h;const p=ms34BudgetPackPreview();return h+'<section class="panel mt-3"><h2 class="sec-title">Sammenlign pakningsvalg</h2><p>Pakninger for utvalgte råvarer (gram, milliliter eller stykk, aldri blandet), etter sammenlignbart lagerfratrekk. Samme råvare, ikke automatisk bytte. Pris alene er ikke trygghetsvurdering. Velg selv i butikken; merk forskjell på kokepose/løs ris, pastaform, ristet olje og krydderstyrke. Prisene er avlest 01.12.2026 hos de lenkede butikkene, ikke sanntid eller garanti for lokal tilgjengelighet. Kontroller etiketten, også ved manglende sporadvarsel.</p>'+
+VIEWS.budsjett=()=>{const h=ms34BudgetPackViewPrior();if(ms32GroupMode())return h;const p=ms34BudgetPackPreview();return h+'<section class="panel mt-3"><h2 class="sec-title">Sammenlign pakningsvalg</h2><p>Pakninger for utvalgte råvarer (gram, milliliter eller stykk, aldri blandet), etter sammenlignbart lagerfratrekk. Samme råvare, ikke automatisk bytte. Pris alene er ikke trygghetsvurdering. Velg selv i butikken; merk forskjell på kokepose/løs ris, pastaform, ristet olje og krydderstyrke. Prisene er daterte observasjoner fra de lenkede butikkene, ikke sanntid eller garanti for lokal tilgjengelighet. Kontroller etiketten, også ved manglende sporadvarsel.</p>'+
  (p.rows.length?p.rows.map(r=>'<div class="mt-2"><b>'+esc(r.name)+' · '+msExact(r.need,r.unit)+' innkjøpsbehov</b><p>Lavest beløp av sammenlignede pakninger (ikke trygghetsvurdering): '+r.best.packs+' × '+r.best.size+' '+esc(r.best.unit)+' · '+msExactNok(r.best.cash)+' · ca. '+msExact(r.best.rest,r.unit)+' til overs.</p>'+ms34PackLabelWarning(r.best)+'<ul class="text-xs">'+r.options.map(o=>'<li><a target="_blank" rel="noopener noreferrer" href="'+esc(o.source)+'">'+esc(o.product)+'</a> · '+msExactNok(o.kr)+' per pakning · '+msExactNok(o.cash)+' for '+o.packs+' pakning(er)'+(o.priceSource?' · <a target="_blank" rel="noopener noreferrer" href="'+esc(o.priceSource)+'">Prisoversikt</a>':'')+(o.labelUrl?' · <a target="_blank" rel="noopener noreferrer" href="'+esc(o.labelUrl)+'">Ingrediensopplysninger</a>':'')+(o.method?' · '+esc(o.method):'')+ms34PackLabelWarning(o)+(o.offer?' · observert tilbud ikke brukt':'')+'</li>').join('')+'</ul></div>').join('')+'<p><b>'+(p.complete?'Alternativt estimert innkjøp':'Alternativt kjent delbeløp')+': '+msExactNok(p.alternativeTotal)+'</b> (tidligere kataloggrunnlag '+msExactNok(p.oldTotal)+'). Øvrige varer beholder eldre prisobservasjoner. Differansen inkluderer også prisoppdatering, ikke bare pakningsbesparelse.</p>':'<p>Ingen sammenlignbare pakningsvalg i denne planen. Manuelle priser, ukjent enhet eller direkte allergen kan begrense forslagene.</p>')+ms34PackUnresolvedMarkup(p)+'</section>';};
 // Additional dated price evidence: estimates remain price-only, not a conversion of pantry/nutrition.
 const MS34_PRICE_20=[
@@ -7676,7 +7714,7 @@ renderOnboarding=function(){
  return h;
 };
 A['ms34-quick-no-pantry']=()=>{if(!S.onboarded&&UI.obDraft&&UI.ob===OB_STEPS.length-1&&UI.obPantry==null)msFinishPantry();};
-const ms34QuickShell=renderShell;renderShell=function(inner){return ms34QuickShell(inner).replace('V34-17 lokal demo','V34-545 lokal demo');};
+const ms34QuickShell=renderShell;renderShell=function(inner){return ms34QuickShell(inner).replace('V34-17 lokal demo','V34-547 lokal demo');};
 
 // Confirmed cooking: actual selected stock deductions, never implied food intake.
 function ms34CookState(){
@@ -8164,9 +8202,9 @@ function ms34PackChoiceReview(rows=ms34PackChoiceCandidates(),readOnly=false){if
 function ms34PackChoicePanel(rows=ms34PackChoiceCandidates(),selected=ms34PackChoiceReview(rows)){
  if(ms32GroupMode()||!rows.length&&!selected.length)return '';
  const active=selected.filter(x=>x.draft),sum=active.reduce((n,x)=>n+x.draft.quote.cash,0),base=active.reduce((n,x)=>n+x.draft.row.old,0);
- return '<section class="panel mt-3" aria-label="Valgte innkjøpspakninger"><h2 class="sec-title">Valgte innkjøpspakninger</h2><p class="muted text-sm">Valgfri handlebeskjed for hele den gjenstående menyen (ikke bare budsjettets valgte måltider). Manuelle tillegg er ikke med. Velg og kontroller etikett i butikken; ingen kjøp, inntak eller lagerendring registreres.</p>'+(selected.length?selected.map(x=>'<div class="panel-soft mt-2 p-2"><b>'+esc(x.name)+'</b>'+(x.draft?'<p>'+esc(x.draft.quote.product)+' · '+x.draft.quote.packs+' × '+msExact(x.draft.quote.size,x.draft.quote.unit)+' · '+msExactNok(x.draft.quote.cash)+'<span class="muted text-xs"> · pris 01.12.2026</span></p>'+ms34PackLabelWarning(x.draft.quote):'<p role="status">Valg må kontrolleres på nytt – behov, lager, pris, tillegg, avkryssing eller allergihensyn kan ha endret seg. Ikke med i summen.</p>')+'<button class="btn btn-sm" data-action="ms34-pack-choice-remove" data-v="'+esc(x.name)+'">Fjern valg</button></div>').join(''):'<p>Ingen pakning valgt ennå.</p>')+(active.length?'<p><b>Valgte, sammenlignbare behov:</b> '+msExactNok(base)+' → '+msExactNok(sum)+'. Ikke hele handlekurven eller faktisk kjøpsbeløp. Planbudsjettet beholdes foreløpig uendret.</p>':'')+(rows.length?'<details class="mt-2"><summary>Velg eller endre pakning ('+rows.length+' varer)</summary>'+rows.map(r=>'<div class="flex flex-wrap items-center gap-2 mt-2"><span>'+esc(r.name)+' · '+msExact(r.need,r.unit)+'</span><button class="btn btn-sm" data-action="ms34-pack-choice-open" data-v="'+esc(r.name)+'">Velg pakning</button></div>').join('')+'</details>':'')+'</section>';
+ return '<section class="panel mt-3" aria-label="Valgte innkjøpspakninger"><h2 class="sec-title">Valgte innkjøpspakninger</h2><p class="muted text-sm">Valgfri handlebeskjed for hele den gjenstående menyen (ikke bare budsjettets valgte måltider). Manuelle tillegg er ikke med. Velg og kontroller etikett i butikken; ingen kjøp, inntak eller lagerendring registreres.</p>'+(selected.length?selected.map(x=>'<div class="panel-soft mt-2 p-2"><b>'+esc(x.name)+'</b>'+(x.draft?'<p>'+esc(x.draft.quote.product)+' · '+x.draft.quote.packs+' × '+msExact(x.draft.quote.size,x.draft.quote.unit)+' · '+msExactNok(x.draft.quote.cash)+'<span class="muted text-xs"> · pris '+esc(x.draft.quote.date)+'</span></p>'+ms34PackLabelWarning(x.draft.quote):'<p role="status">Valg må kontrolleres på nytt – behov, lager, pris, tillegg, avkryssing eller allergihensyn kan ha endret seg. Ikke med i summen.</p>')+'<button class="btn btn-sm" data-action="ms34-pack-choice-remove" data-v="'+esc(x.name)+'">Fjern valg</button></div>').join(''):'<p>Ingen pakning valgt ennå.</p>')+(active.length?'<p><b>Valgte, sammenlignbare behov:</b> '+msExactNok(base)+' → '+msExactNok(sum)+'. Ikke hele handlekurven eller faktisk kjøpsbeløp. Planbudsjettet beholdes foreløpig uendret.</p>':'')+(rows.length?'<details class="mt-2"><summary>Velg eller endre pakning ('+rows.length+' varer)</summary>'+rows.map(r=>'<div class="flex flex-wrap items-center gap-2 mt-2"><span>'+esc(r.name)+' · '+msExact(r.need,r.unit)+'</span><button class="btn btn-sm" data-action="ms34-pack-choice-open" data-v="'+esc(r.name)+'">Velg pakning</button></div>').join('')+'</details>':'')+'</section>';
 }
-A['ms34-pack-choice-open']=el=>{const rows=ms34PackChoiceCandidates(),r=rows.find(x=>x.name===el.dataset.v);if(!r)return toast('Ikke lenger et sammenlignbart handlebehov.','warn');const opts=r.options.map(o=>ms34PackChoiceDraft(r.name,o.source,rows));UI.ms34PackChoicePending={owner:ms32Registry().active,opts};openModal('<form class="p-5" data-submit="ms34-pack-choice-save"><h2 class="h-title">Velg pakning · '+esc(r.name)+'</h2><p>Gjenstående automatisk behov etter lagerfratrekk: '+msExact(r.need,r.unit)+'. Hele planen. Kontroller lokal tilgjengelighet og etikett. Kildepriser 01.12.2026.</p>'+opts.map((d,i)=>'<div class="panel-soft p-2 mt-2"><label><input type="radio" name="option" value="'+i+'" required> <b>'+esc(d.quote.product)+'</b> · '+d.quote.packs+' × '+msExact(d.quote.size,d.quote.unit)+' · '+msExactNok(d.quote.cash)+'</label><p class="text-xs">'+msExactNok(d.quote.kr)+' per pakning · <a href="'+esc(d.quote.source)+'" target="_blank" rel="noopener noreferrer">Butikkilde</a>'+(d.quote.method?' · '+esc(d.quote.method):'')+(d.quote.labelUrl?' · <a href="'+esc(d.quote.labelUrl)+'" target="_blank" rel="noopener noreferrer">Ingrediensopplysninger</a>':'')+'</p>'+ms34PackLabelWarning(d.quote)+'</div>').join('')+'<label class="label mt-3"><input type="checkbox" name="confirmed" required> Jeg velger dette som handlebeskjed og kontrollerer etiketten før kjøp.</label><button class="btn btn-primary" type="submit">Legg pakningsvalg i handlelista</button></form>',{label:'Velg innkjøpspakning'});};
+A['ms34-pack-choice-open']=el=>{const rows=ms34PackChoiceCandidates(),r=rows.find(x=>x.name===el.dataset.v);if(!r)return toast('Ikke lenger et sammenlignbart handlebehov.','warn');const opts=r.options.map(o=>ms34PackChoiceDraft(r.name,o.source,rows));UI.ms34PackChoicePending={owner:ms32Registry().active,opts};openModal('<form class="p-5" data-submit="ms34-pack-choice-save"><h2 class="h-title">Velg pakning · '+esc(r.name)+'</h2><p>Gjenstående automatisk behov etter lagerfratrekk: '+msExact(r.need,r.unit)+'. Hele planen. Kontroller lokal tilgjengelighet og etikett. Prisene er butikkobservasjoner.</p>'+opts.map((d,i)=>'<div class="panel-soft p-2 mt-2"><label><input type="radio" name="option" value="'+i+'" required> <b>'+esc(d.quote.product)+'</b> · '+d.quote.packs+' × '+msExact(d.quote.size,d.quote.unit)+' · '+msExactNok(d.quote.cash)+'</label><p class="text-xs">'+msExactNok(d.quote.kr)+' per pakning · <a href="'+esc(d.quote.source)+'" target="_blank" rel="noopener noreferrer">Butikkilde</a>'+(d.quote.method?' · '+esc(d.quote.method):'')+(d.quote.labelUrl?' · <a href="'+esc(d.quote.labelUrl)+'" target="_blank" rel="noopener noreferrer">Ingrediensopplysninger</a>':'')+'</p>'+ms34PackLabelWarning(d.quote)+'</div>').join('')+'<label class="label mt-3"><input type="checkbox" name="confirmed" required> Jeg velger dette som handlebeskjed og kontrollerer etiketten før kjøp.</label><button class="btn btn-primary" type="submit">Legg pakningsvalg i handlelista</button></form>',{label:'Velg innkjøpspakning'});};
 SUBMITS['ms34-pack-choice-save']=f=>{const p=UI.ms34PackChoicePending,v=f.option.value,i=Number(v),d=p?.opts[i];if(v===''||!Number.isSafeInteger(i)||p?.owner!==ms32Registry().active||!ms34PackChoiceApply(d,f.confirmed.checked===true)){if(!ms34StorageIssue)toast('Kontroller valget på nytt; handlebehovet kan ha endret seg.','warn');return;}UI.ms34PackChoicePending=null;closeAllModals();render(true);toast('Pakningsvalg lagt i handlelista – ikke registrert kjøp.');};
 A['ms34-pack-choice-remove']=el=>{if(ms34PackChoiceRemove(el.dataset.v))render(true);};
 const ms34PackChoiceSwitch=ms32Switch;ms32Switch=function(id){UI.ms34PackChoicePending=null;return ms34PackChoiceSwitch(id);};
@@ -9416,7 +9454,7 @@ function ms34PeriodRows(days){
    const exactPack=q&&!q.estimated&&Number.isSafeInteger(q.packs)&&q.packs>0&&Number.isFinite(q.size)&&q.size>0?q:null;
    const measured=stock?.measuredBasis===true,lot=measured?ms34MeasuredBasisLot(e.name,S.pantry):null;
    const spec=ms34MeasuredBasisSpec(e.name),basisQ=['pakning','pakning-estimat'].includes(e.fam)&&c.buy>1e-6?ms34WithCompatibleVolumeQuotes(()=>ms34PriceQuoteForNeed(ms34PriceNeedEntry(e,c.buy),true),true):null;
-   const basisPack=spec&&isBoolGroup(e.name)&&['pakning','pakning-estimat','avklar'].includes(e.fam)&&(!stock||lot)?{unit:spec.unit,size:spec.size,packs:Number.isSafeInteger(basisQ?.packs)?basisQ.packs:null}:null;
+   const basisPack=spec&&isBoolGroup(e.name)&&(!stock||lot)?(e.name==='Soyasaus'&&e.fam==='vol'&&exactPack?{unit:'ml',size:exactPack.size,packs:exactPack.packs}:['pakning','pakning-estimat','avklar'].includes(e.fam)?{unit:spec.unit,size:spec.size,packs:Number.isSafeInteger(basisQ?.packs)?basisQ.packs:null}:null):null;
    const eligible=ms34CompatibleVolumePrivate()&&S.profile.familyAge!=='barn'&&!removed&&!checked&&c.buy>1e-6&&!stock?.have&&!stock?.size&&(!!basisPack||!c.unitMismatch&&['g','ml','stk','skive','boks','pakke','glass','flaske'].includes(unit)&&(!stock||msFamily(e.name,stock.unit)===e.fam)&&(!measured||!!lot)&&(!isBoolGroup(e.name)||measured));
    const stamp=JSON.stringify([ms32Registry().active,days,e.key,e.total,c.buy,stock,bread?.perLoaf??null,exactPack?.size??null,exactPack?.p?.product??null,basisPack,S.menu.week,S.menu.created,S.menu.cookEpoch??null,removed,checked,authority?.revision??null]);
    const rawRows=raw.filter(x=>x.name===e.name),rawNeed=rawRows.length===1&&['mass','vol'].includes(rawRows[0].fam)?rawRows[0]:null;
@@ -11213,7 +11251,7 @@ const ms34PlainOnboardingPrior=renderOnboarding;renderOnboarding=function(...arg
 const ms34PlainOpenPrior=openModal;openModal=function(h,...args){return ms34PlainOpenPrior(ms34PlainUi(h),...args);};
 const ms34PlainReplacePrior=replaceModal;replaceModal=function(h,...args){return ms34PlainReplacePrior(ms34PlainUi(h),...args);};
 const ms34VersionSettingsPrior=VIEWS.innstillinger;
-VIEWS.innstillinger=function(...args){return '<section class="panel mb-3" aria-label="Testversjon"><h2 class="sec-title">Testversjon</h2><p><b>Matskuffen v34-545</b></p><p class="muted text-xs">Dette er den lokale nettleservisningen. Familietjenester, innlogging og betaling er ikke koblet til et ekte testmiljø her.</p></section>'+ms34VersionSettingsPrior(...args);};
+VIEWS.innstillinger=function(...args){return '<section class="panel mb-3" aria-label="Testversjon"><h2 class="sec-title">Testversjon</h2><p><b>Matskuffen v34-547</b></p><p class="muted text-xs">Dette er den lokale nettleservisningen. Familietjenester, innlogging og betaling er ikke koblet til et ekte testmiljø her.</p></section>'+ms34VersionSettingsPrior(...args);};
 
  // v34-425: optional exact package count/volume and price, only when
 // the user actually checks a compatible package. No stock or recipe change.
@@ -13654,7 +13692,7 @@ MS34_SIMPLE_STANDARD.Viltkraft='toroPrepared28l';
 })();
 
  // v34-534: compact estimates; only ordinary tap water is always available.
-const MS34_FRONTEND_VERSION='v34-545';
+const MS34_FRONTEND_VERSION='v34-547';
 const ms34Cover534Prior=pantryCover;
 pantryCover=function(stock,name,fam,need){
  if(name==='Vann')return {have:Infinity,buy:0,known:true,alwaysAvailable:true};
@@ -13952,11 +13990,11 @@ renderOnboarding=function(){return '<section class="notice m-3" role="note"><b>F
 
 // Keep saved theme keys while sharing the compact screen layout.
 function ms34LayoutFamily(theme) {
-  return theme === 'magasin' || theme === 'rolig' ? 'kompakt' : theme;
+  return Object.hasOwn(LAYOUTS, theme) ? 'kompakt' : theme;
 }
 
 function ms34LayoutClass(theme) {
-  const themeClass = theme === 'magasin' ? ' theme-avis' : theme === 'rolig' ? ' theme-jordnaer' : '';
+  const themeClass = theme === 'magasin' ? ' theme-avis' : theme === 'rolig' ? ' theme-jordnaer' : theme === 'kort' ? ' theme-lys' : '';
   return 'layout-' + ms34LayoutFamily(theme) + themeClass;
 }
 
@@ -13971,7 +14009,8 @@ fLayout = function (profile) {
   const thumbnails = [
     ['magasin', 'theme-avis'],
     ['rolig', 'theme-jordnaer'],
-    ['kompakt', 'theme-kompakt']
+    ['kompakt', 'theme-kompakt'],
+    ['kort', 'theme-lys']
   ];
   let html = ms34CompactThemePicker(profile);
   for (const [key, themeClass] of thumbnails) {
@@ -14117,6 +14156,156 @@ function ms34PackComparisonCard({name, row, quote}) {
     return checkout.call(this, key, ...args);
   };
 })();
+
+(() => {
+  const observed = '2026-12-09';
+  const oda = slug => 'https://oda.com/no/products/' + slug + '/';
+  // Normal pack prices, keyed by exact Oda product page.
+  const verified = Object.fromEntries([
+    ['548-kikkoman-soyasaus',56.40], ['12964-kikkoman-soyasaus',117.90], ['27445-kikkoman-soyasaus',98.50],
+    ['18919-blue-dragon-sesamolje',97.90], ['63883-helios-ristet-sesamolje',121.90],
+    ['24926-r-jasminris-8x125g-boil-in-bag',41.40], ['67511-r-jasminris',44.80], ['67516-prima-lavpris-jasminris',74.90],
+    ['693-sopps-spaghetti',17.90], ['65610-barilla-spaghetti-no-5',30.50], ['41512-prima-lavpris-spagetti',19.90],
+    ['1768-norgesmollene-siktet-hvetemel',19.90], ['35-norgesmollene-siktet-hvetemel',17.50],
+    ['7135-old-el-paso-tortillas-original-medium-8stk-20cm',27.30], ['37882-santa-maria-tortilla-original-medium',24.50],
+    ['68781-prima-lavpris-tortillas-hvete-12stk',13.40],
+    ['1035-axa-bjorn-lettkokte-havregryn',24.90], ['31457-urkraft-urkraft-lettkokte-havregryn',24.90],
+    ['66419-axa-okologiske-havregryn-lettkokte',39.90],
+    ['67323-strom-larsen-kjottdeig',84.90], ['27853-gulrotter-vasket-norge',46.50], ['9215-gul-lok-norge',16.90],
+    ['8474-r-grovhakkede-tomater',9.90], ['37094-mutti-tomatpure',24.90]
+  ].map(([slug, price]) => [oda(slug), price]));
+
+  function updateBaseline(entry, source) {
+    Object.assign(entry, {
+      price: verified[source], source, observed, offer: undefined,
+      meta: { ...entry.meta, sourceType: 'Normalpris hos Oda, kontrollert ' + observed }
+    });
+  }
+  for (const entry of MS_PRICE_MAP.values()) {
+    if (Object.hasOwn(verified, entry.source)) updateBaseline(entry, entry.source);
+  }
+  for (const options of Object.values(MS34_PACK_OPTIONS)) {
+    for (const entry of options) {
+      if (!Object.hasOwn(verified, entry.source)) continue;
+      Object.assign(entry, { kr: verified[entry.source], observed, priceSource: entry.source });
+      delete entry.offer;
+      if (entry.source === oda('35-norgesmollene-siktet-hvetemel')) delete entry.max;
+    }
+  }
+  for (const [name, product, net, unit, slug] of [
+    ['Soyasaus','Kikkoman soyasaus 150 ml',150,'ml','548-kikkoman-soyasaus'],
+    ['Sesamolje','Blue Dragon sesamolje 150 ml',150,'ml','18919-blue-dragon-sesamolje'],
+    ['Ris','R jasminris i kokeposer 8 × 125 g',1000,'g','24926-r-jasminris-8x125g-boil-in-bag'],
+    ['Pasta','Sopps spaghetti 500 g',500,'g','693-sopps-spaghetti'],
+    ['Spaghetti','Barilla spaghetti 1 kg',1000,'g','65610-barilla-spaghetti-no-5'],
+    ['Hvetemel','Norgesmøllene siktet hvetemel 2 kg',2000,'g','1768-norgesmollene-siktet-hvetemel'],
+    ['Havregryn','AXA Bjørn lettkokte havregryn 1,1 kg',1100,'g','1035-axa-bjorn-lettkokte-havregryn'],
+    ['Tortillalefser','Old El Paso Original Medium 8 stk',8,'stk','7135-old-el-paso-tortillas-original-medium-8stk-20cm']
+  ]) {
+    const entry = MS_PRICE_MAP.get(name);
+    Object.assign(entry, { product, net, unit });
+    updateBaseline(entry, oda(slug));
+  }
+
+  A['ms34-skip-setup'] = () => {
+    if (S.onboarded || UI.ob !== 1 || UI.obPantry !== null || !UI.obDraft) return false;
+    return msFinishPantry();
+  };
+  const onboarding = renderOnboarding;
+  renderOnboarding = function (...args) {
+    const html = onboarding.apply(this, args);
+    if (S.onboarded || UI.ob !== 1 || UI.obPantry !== null) return html;
+    return html.replace(/(data-action="ob-next"[^>]*>[^<]*<\/button><\/div>)/,
+      '$1<button type="button" class="btn mt-3 w-full" data-action="ms34-skip-setup">Hopp over oppsettet</button>'
+      + '<p class="muted text-xs mt-2">Du beholder valgene du har gjort så langt.</p>');
+  };
+})();
+
+// Compare compatible retail sizes by full checkout cost for the net need.
+// Keep product shapes and preparation methods that require a user choice out
+// of automatic comparisons. The selected quote never changes a recipe.
+const MS34_CASH_PACKS = {
+  Soyasaus: ['548-kikkoman-soyasaus', '27445-kikkoman-soyasaus', '12964-kikkoman-soyasaus'],
+  Hvetemel: ['35-norgesmollene-siktet-hvetemel', '1768-norgesmollene-siktet-hvetemel'],
+  Spaghetti: ['693-sopps-spaghetti', '41512-prima-lavpris-spagetti', '65610-barilla-spaghetti-no-5'],
+  Havregryn: ['1035-axa-bjorn-lettkokte-havregryn', '31457-urkraft-urkraft-lettkokte-havregryn', '66419-axa-okologiske-havregryn-lettkokte']
+};
+
+function ms34KeepSoyVolume(name, need, lines) {
+  if (name !== 'Soyasaus' || need.fam !== 'vol' || !ms34CompatibleVolumePrivate()) return false;
+  // Preserve an existing checkmark or removal on the legacy pack row.
+  const legacy = name + '|pakning';
+  return !S.shop.checked?.[legacy] && !(S.shop.removed || []).includes(legacy)
+    && lines.every(line => unitFamily(line.unit) === 'vol' && Number.isFinite(line.amount) && line.amount > 0);
+}
+
+const ms34RetailQuotePrior = ms34SaleQuote;
+ms34SaleQuote = function (n, approx) {
+  const baseline = ms34RetailQuotePrior(n, approx);
+  if (!Object.hasOwn(MS34_CASH_PACKS, n.name) || !baseline || baseline.estimated
+    || baseline.manualSaleQuote || baseline.manualCompatibleVolume || n.fam !== ms34PackFamily(n.name)
+    || Object.hasOwn(ms34BudgetState().overrides || {}, n.name)) return baseline;
+
+  const urls = MS34_CASH_PACKS[n.name].map(slug => 'https://oda.com/no/products/' + slug + '/');
+  if (!urls.includes(baseline.p.source)) return baseline;
+  const allergens = profileMatchers(ms32StrictProfile(S.profile)).allergenKeys;
+  const best = ms34PackQuotes(n.name, n.need, allergens).find(option =>
+    urls.includes(option.source) && option.observed && !option.profileTrace);
+  if (!best) return baseline;
+
+  const p = { ...baseline.p, product: best.product, price: best.kr,
+    net: best.size, unit: best.unit, source: best.source, observed: best.date,
+    meta: { ...baseline.p.meta, sourceType: 'Datert butikkpris fra Oda' }
+  };
+  return { ...baseline, p, size: best.size, packs: best.packs, cash: best.cash,
+    consumption: n.need / best.size * best.kr, retailChoice: true };
+};
+
+const ms34RetailLabelPrior = ms34PeriodPackLabel;
+ms34PeriodPackLabel = function (row) {
+  const quote = row.exactPack;
+  if (!quote?.retailChoice) return ms34RetailLabelPrior(row);
+  const unit = row.name === 'Soyasaus' ? (quote.packs === 1 ? 'flaske' : 'flasker')
+    : quote.packs === 1 ? 'pakning' : 'pakninger';
+  return quote.packs + ' ' + unit + ' à ' + msExact(quote.size, quote.p.unit)
+    + ' · ' + msExactNok(quote.cash) + ' (est.)';
+};
+
+LAYOUTS.kort.desc = 'Lyse, kjølige farger og blå detaljer.';
+const ms34SetupSettingsPrior = VIEWS.innstillinger;
+VIEWS.innstillinger = function (...args) {
+  const html = ms34SetupSettingsPrior.apply(this, args);
+  const heading = html.match(/<div class="page-head"><div><h1 class="h-title page-title">Innstillinger<\/h1>[\s\S]*?<\/div><\/div>/);
+  if (!heading || !html.includes('data-ms34-settings-core')) return html;
+  const before = html.slice(0, heading.index);
+  const remainder = html.slice(heading.index + heading[0].length);
+  const marker = '<!-- ms34-settings-core-end -->';
+  const end = remainder.indexOf(marker);
+  if (end < 0) return html;
+  const group = (title, body) => body.trim() ? '<details class="panel settings-group mt-3"><summary class="font-semibold">'
+    + title + '</summary><div class="mt-2">' + body + '</div></details>' : '';
+  const after = remainder.slice(end + marker.length);
+  const contribution = before.match(/<details id="contribution-settings"[\s\S]*?<\/details>/)?.[0] || '';
+  const layout = fLayout(S.profile);
+  const optionsStart = layout.indexOf('<div class="mt-5 grid gap-2">');
+  const picker = optionsStart < 0 ? layout : layout.slice(0, optionsStart);
+  const options = optionsStart < 0 ? '' : layout.slice(optionsStart);
+  return pageHead('Innstillinger', '', '')
+    + '<section class="panel settings-setup mb-4" aria-labelledby="ms34-setup-heading"><h2 class="sec-title" id="ms34-setup-heading">Oppsett</h2>'
+    + picker + '</section>'
+    + (options ? settingsSection('meal-display', 'Måltider og kokkemodus', options) : '')
+    + remainder.slice(0, end)
+    + group('Profil, budsjett og planvalg', before.replace(contribution || /$^/, ''))
+    + contribution
+    + group('Familie, hjelp og testdata', after);
+};
+
+const ms34EconomyWeekPrior = VIEWS.uke;
+VIEWS.uke = function (...args) {
+  const html = ms34EconomyWeekPrior.apply(this, args);
+  return html.replace(/<button class="btn[^"]*" aria-pressed="(?:true|false)" data-action="economy-first">[^<]*<\/button>/,
+    () => toggleRow('economy-first', S.profile.economyFirst, 'Økonomivarianter i ukemenyen', 'Brukes når du lager en ny uke eller bytter rett.'));
+};
 
  document.addEventListener('DOMContentLoaded', init);
 </script>
